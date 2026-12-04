@@ -84,13 +84,13 @@
         @php $firstLampiran = $order->lampirans->first(); @endphp
         @if($firstLampiran && $firstLampiran->isPdf())
             <a href="{{ $firstLampiran->url }}" target="_blank" title="{{ $firstLampiran->display_name }}"
-                class="flex flex-col items-center justify-center gap-1 rounded-lg border border-red-100 bg-red-50 py-8 text-red-700 hover:bg-red-100">
-                <svg class="h-10 w-10 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                class="inline-flex max-w-full items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-red-700 hover:bg-red-100">
+                <svg class="h-6 w-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                         d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
                 </svg>
-                <span class="max-w-[16rem] truncate text-sm font-medium">{{ \Illuminate\Support\Str::limit($firstLampiran->display_name, 20) }}</span>
+                <span class="min-w-0 truncate text-sm font-medium">{{ \Illuminate\Support\Str::limit($firstLampiran->display_name, 20) }}</span>
             </a>
         @elseif($firstLampiran)
             <img src="{{ Storage::url($firstLampiran->path) }}" alt="Foto Order Perbaikan" class="w-full max-h-64 object-contain rounded-lg border border-gray-200 bg-gray-100">

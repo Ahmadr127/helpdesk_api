@@ -149,13 +149,13 @@
                                 @if($lampiran->path)
                                     @if($lampiran->isPdf())
                                         <a href="{{ $lampiran->url }}" target="_blank" title="{{ $lampiran->display_name }}"
-                                            class="inline-flex h-32 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-red-100 bg-red-50 px-2 text-red-700 hover:bg-red-100">
-                                            <svg class="h-8 w-8 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            class="inline-flex max-w-[14rem] items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-red-700 hover:bg-red-100">
+                                            <svg class="h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                                                     d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
                                             </svg>
-                                            <span class="max-w-full truncate text-[11px] font-medium text-center">{{ \Illuminate\Support\Str::limit($lampiran->display_name, 20) }}</span>
+                                            <span class="min-w-0 truncate text-[11px] font-medium">{{ \Illuminate\Support\Str::limit($lampiran->display_name, 20) }}</span>
                                         </a>
                                     @else
                                         <a href="{{ Storage::url($lampiran->path) }}" target="_blank" class="inline-block">
@@ -177,13 +177,13 @@
                                 @if($lamp->path)
                                     @if($lamp->isPdf())
                                         <a href="{{ $lamp->url }}" target="_blank" title="{{ $lamp->display_name }}"
-                                            class="inline-flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-lg border border-red-100 bg-red-50 px-1 text-red-700 hover:bg-red-100">
-                                            <svg class="h-7 w-7 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            class="inline-flex max-w-[14rem] items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-red-700 hover:bg-red-100">
+                                            <svg class="h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                                                     d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
                                             </svg>
-                                            <span class="max-w-full truncate text-[10px] font-medium text-center">{{ \Illuminate\Support\Str::limit($lamp->display_name, 20) }}</span>
+                                            <span class="min-w-0 truncate text-[11px] font-medium">{{ \Illuminate\Support\Str::limit($lamp->display_name, 20) }}</span>
                                         </a>
                                     @else
                                         <a href="{{ Storage::url($lamp->path) }}" target="_blank" class="inline-block">

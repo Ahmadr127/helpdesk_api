@@ -129,7 +129,7 @@
     .cbubble__status--reject { background-color: #fee2e2; color: #991b1b; }
     .cbubble__status svg { width: 0.75rem; height: 0.75rem; flex-shrink: 0; }
     .cbubble__attach { margin-top: 0.5rem; min-width: 0; max-width: 100%; }
-    .cbubble__attach a { display: block; max-width: 100%; }
+    .cbubble__attach a { max-width: 100%; }
     .cbubble__attach img {
         display: block;
         max-width: 100%;
@@ -197,10 +197,10 @@
                                 d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 13h6m-6 4h4" />
                         </svg>
-                        <span class="truncate">{{ $pdfName }}</span>
+                        <span class="min-w-0 truncate">{{ $pdfName }}</span>
                     </a>
                 @else
-                    <a href="{{ asset('storage/' . $photo) }}" target="_blank">
+                    <a href="{{ asset('storage/' . $photo) }}" target="_blank" class="block">
                         <img src="{{ asset('storage/' . $photo) }}" alt="Lampiran percakapan" loading="lazy">
                     </a>
                 @endif
