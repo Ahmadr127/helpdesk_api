@@ -143,7 +143,7 @@
                     </dl>
                     @if($initialLampirans->isNotEmpty())
                     <div>
-                        <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Foto Barang</p>
+                        <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">lampiran</p>
                         <div class="flex flex-wrap gap-2">
                             @foreach($initialLampirans as $lampiran)
                                 @if($lampiran->path)

@@ -84,7 +84,7 @@
                     <div class="grid grid-cols-2 gap-3">
                         <!-- Foto Tiket -->
                         <div>
-                            <h3 class="text-sm font-medium text-gray-500 mb-2">Foto Tiket</h3>
+                            <h3 class="text-sm font-medium text-gray-500 mb-2">lampiran</h3>
                             <div
                                 class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-32 flex items-center justify-center">
                                 @php $initialLampiran = \App\Support\Conversation::initialLampirans($ticket)->first(); @endphp
