@@ -45,11 +45,21 @@
         <h3 class="text-xs font-medium text-gray-500 mb-1">Foto Tiket</h3>
         <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-40 flex items-center justify-center overflow-hidden">
             @php $initialLampiran = \App\Support\Conversation::initialLampirans($ticket)->first(); @endphp
-            @if($initialLampiran)
+            @if($initialLampiran && $initialLampiran->isPdf())
+            <a href="{{ $initialLampiran->url }}" target="_blank" title="{{ $initialLampiran->display_name }}"
+                class="flex flex-col items-center justify-center gap-1 text-red-700 hover:text-red-800">
+                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
+                </svg>
+                <span class="max-w-[10rem] truncate text-xs font-medium">{{ \Illuminate\Support\Str::limit($initialLampiran->display_name, 20) }}</span>
+            </a>
+            @elseif($initialLampiran)
             <img src="{{ asset('storage/' . $initialLampiran->path) }}" alt="Foto Tiket"
                 class="max-w-full max-h-full object-contain rounded">
             @else
-            <p class="text-xs text-gray-500">Tidak ada foto</p>
+            <p class="text-xs text-gray-500">Tidak ada lampiran</p>
             @endif
         </div>
     </div>

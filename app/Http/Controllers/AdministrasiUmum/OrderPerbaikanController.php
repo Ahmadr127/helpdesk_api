@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\KategoriPengajuan;
 use App\Models\Pengajuan;
+use App\Models\PengajuanLampiran;
 use App\Services\Pengajuan\PengajuanListFilter;
 use App\Services\Pengajuan\PengajuanScopeService;
 use App\Services\Pengajuan\PengajuanService;
@@ -181,7 +182,7 @@ class OrderPerbaikanController extends Controller
             'keluhan' => 'required|string',
             'prioritas' => 'required|in:low,medium,high',
             'tanggal' => 'required|date',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'foto' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         $data = [
@@ -236,7 +237,7 @@ class OrderPerbaikanController extends Controller
             'lokasi' => 'nullable|exists:locations,id',
             'keluhan' => 'required|string',
             'prioritas' => 'required|in:low,medium,high',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'foto' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         $data = [

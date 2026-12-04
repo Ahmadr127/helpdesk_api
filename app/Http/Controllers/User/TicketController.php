@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\KategoriPengajuan;
 use App\Models\Pengajuan;
+use App\Models\PengajuanLampiran;
 use App\Services\Pengajuan\PengajuanScopeService;
 use App\Services\Pengajuan\PengajuanService;
 use App\Services\Pengajuan\PengajuanWorkflowService;
@@ -87,7 +88,7 @@ class TicketController extends Controller
             'building_id' => 'nullable|exists:buildings,id',
             'description' => 'required|string',
             'priority' => 'required|in:low,medium,high',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         $data = [
@@ -152,7 +153,7 @@ class TicketController extends Controller
             'location_id' => 'nullable|exists:locations,id',
             'building_id' => 'nullable|exists:buildings,id',
             'priority' => 'required|in:low,medium,high',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         $data = [
@@ -210,7 +211,7 @@ class TicketController extends Controller
     {
         $validated = $request->validate([
             'message' => 'required|string',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         try {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\KategoriPengajuan;
 use App\Models\Pengajuan;
+use App\Models\PengajuanLampiran;
 use App\Services\Pengajuan\LegacyPengajuanResolver;
 use App\Services\Pengajuan\PengajuanScopeService;
 use App\Services\Pengajuan\PengajuanService;
@@ -81,13 +82,17 @@ class PengajuanController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $data = $request->validate(array_merge([
             'kategori_id' => ['required', 'exists:kategori_pengajuan,id'],
             'deskripsi' => ['required', 'string'],
             'prioritas' => ['nullable', 'in:low,medium,high'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'lokasi_id' => ['nullable', 'exists:locations,id'],
             'building_id' => ['nullable', 'exists:buildings,id'],
+        ], PengajuanLampiran::photosRules()), [
+            'photos.max' => 'Maksimal '.PengajuanLampiran::MAX_FILES.' lampiran.',
+            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP) atau PDF.',
+            'photos.*.max' => 'Ukuran lampiran maksimal 5MB.',
         ]);
 
         $files = $request->file('photos', []);
@@ -135,13 +140,17 @@ class PengajuanController extends Controller
     public function update(Request $request, Pengajuan $pengajuan)
     {
         $this->authorize('update', $pengajuan);
-        $data = $request->validate([
+        $data = $request->validate(array_merge([
             'kategori_id' => ['nullable', 'exists:kategori_pengajuan,id'],
             'deskripsi' => ['nullable', 'string'],
             'prioritas' => ['nullable', 'in:low,medium,high'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'lokasi_id' => ['nullable', 'exists:locations,id'],
             'building_id' => ['nullable', 'exists:buildings,id'],
+        ], PengajuanLampiran::photosRules()), [
+            'photos.max' => 'Maksimal '.PengajuanLampiran::MAX_FILES.' lampiran.',
+            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP) atau PDF.',
+            'photos.*.max' => 'Ukuran lampiran maksimal 5MB.',
         ]);
 
         $files = $request->file('photos', []);
@@ -176,12 +185,14 @@ class PengajuanController extends Controller
 
     public function message(Request $request, Pengajuan $pengajuan)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'message' => ['required_without:body', 'string', 'nullable'],
             'body' => ['required_without:message', 'string', 'nullable'],
-            'photo' => ['nullable', 'image', 'max:5120'],
-            'photos' => ['nullable', 'array'],
-            'photos.*' => ['image', 'max:5120'],
+            'photos' => ['nullable', 'array', 'max:'.PengajuanLampiran::MAX_FILES],
+            'photos.*' => PengajuanLampiran::fileRule(),
+        ], PengajuanLampiran::photoRules()), [
+            'photo.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP) atau PDF.',
+            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP) atau PDF.',
         ]);
 
         $body = $validated['message'] ?? $validated['body'];

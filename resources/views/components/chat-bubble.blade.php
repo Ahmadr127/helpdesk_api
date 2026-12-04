@@ -186,10 +186,24 @@
             <p class="cbubble__text">{{ $message }}</p>
         @endif
         @if(!empty($photo))
+            @php $isPdf = strtolower(pathinfo((string) $photo, PATHINFO_EXTENSION)) === 'pdf'; @endphp
             <div class="cbubble__attach">
-                <a href="{{ asset('storage/' . $photo) }}" target="_blank">
-                    <img src="{{ asset('storage/' . $photo) }}" alt="Lampiran percakapan" loading="lazy">
-                </a>
+                @if($isPdf)
+                    @php $pdfName = \Illuminate\Support\Str::limit(basename((string) $photo), 20); @endphp
+                    <a href="{{ asset('storage/' . $photo) }}" target="_blank" rel="noopener" title="{{ basename((string) $photo) }}"
+                        class="inline-flex max-w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium {{ $role === 'admin' ? 'bg-white/20 text-white hover:bg-white/30' : 'bg-red-50 text-red-700 hover:bg-red-100' }}">
+                        <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 13h6m-6 4h4" />
+                        </svg>
+                        <span class="truncate">{{ $pdfName }}</span>
+                    </a>
+                @else
+                    <a href="{{ asset('storage/' . $photo) }}" target="_blank">
+                        <img src="{{ asset('storage/' . $photo) }}" alt="Lampiran percakapan" loading="lazy">
+                    </a>
+                @endif
             </div>
         @endif
         @if($formattedTime !== '')

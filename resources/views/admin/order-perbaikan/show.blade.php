@@ -147,10 +147,22 @@
                         <div class="flex flex-wrap gap-2">
                             @foreach($initialLampirans as $lampiran)
                                 @if($lampiran->path)
-                                    <a href="{{ Storage::url($lampiran->path) }}" target="_blank" class="inline-block">
-                                        <img src="{{ Storage::url($lampiran->path) }}" alt="Foto Order {{ $loop->iteration }}"
-                                            class="w-32 h-32 object-cover rounded-lg border border-gray-200 bg-gray-100">
-                                    </a>
+                                    @if($lampiran->isPdf())
+                                        <a href="{{ $lampiran->url }}" target="_blank" title="{{ $lampiran->display_name }}"
+                                            class="inline-flex h-32 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-red-100 bg-red-50 px-2 text-red-700 hover:bg-red-100">
+                                            <svg class="h-8 w-8 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
+                                            </svg>
+                                            <span class="max-w-full truncate text-[11px] font-medium text-center">{{ \Illuminate\Support\Str::limit($lampiran->display_name, 20) }}</span>
+                                        </a>
+                                    @else
+                                        <a href="{{ Storage::url($lampiran->path) }}" target="_blank" class="inline-block">
+                                            <img src="{{ Storage::url($lampiran->path) }}" alt="Lampiran Order {{ $loop->iteration }}"
+                                                class="w-32 h-32 object-cover rounded-lg border border-gray-200 bg-gray-100">
+                                        </a>
+                                    @endif
                                 @endif
                             @endforeach
                         </div>
@@ -163,9 +175,21 @@
                         <div class="flex flex-wrap gap-2">
                             @foreach($historiLampirans as $lamp)
                                 @if($lamp->path)
-                                    <a href="{{ Storage::url($lamp->path) }}" target="_blank" class="inline-block">
-                                        <img src="{{ Storage::url($lamp->path) }}" alt="Lampiran" class="w-24 h-24 object-cover rounded-lg border border-gray-200">
-                                    </a>
+                                    @if($lamp->isPdf())
+                                        <a href="{{ $lamp->url }}" target="_blank" title="{{ $lamp->display_name }}"
+                                            class="inline-flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-lg border border-red-100 bg-red-50 px-1 text-red-700 hover:bg-red-100">
+                                            <svg class="h-7 w-7 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
+                                            </svg>
+                                            <span class="max-w-full truncate text-[10px] font-medium text-center">{{ \Illuminate\Support\Str::limit($lamp->display_name, 20) }}</span>
+                                        </a>
+                                    @else
+                                        <a href="{{ Storage::url($lamp->path) }}" target="_blank" class="inline-block">
+                                            <img src="{{ Storage::url($lamp->path) }}" alt="Lampiran" class="w-24 h-24 object-cover rounded-lg border border-gray-200">
+                                        </a>
+                                    @endif
                                 @endif
                             @endforeach
                         </div>
@@ -272,9 +296,9 @@
                     <!-- Right: lampiran + tombol -->
                     <div class="lg:col-span-1 flex flex-col justify-between gap-3">
                         <div>
-                            <label class="block text-sm font-semibold text-gray-800 mb-1">Lampiran <span class="text-gray-400 font-normal">(opsional, JPG/PNG 5MB)</span></label>
+                            <label class="block text-sm font-semibold text-gray-800 mb-1">Lampiran <span class="text-gray-400 font-normal">(opsional, JPG/PNG/PDF 5MB)</span></label>
                             <label class="block border border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/50 transition-colors">
-                                <input type="file" name="lampiran" accept=".jpg,.jpeg,.png" class="sr-only" onchange="const n=document.getElementById('lampiran-name'); n.textContent = this.files && this.files.length ? this.files[0].name : 'Belum ada file dipilih'">
+                                <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf,image/*,application/pdf" class="sr-only" onchange="const n=document.getElementById('lampiran-name'); n.textContent = this.files && this.files.length ? this.files[0].name : 'Belum ada file dipilih'">
                                 <svg class="w-9 h-9 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                 </svg>

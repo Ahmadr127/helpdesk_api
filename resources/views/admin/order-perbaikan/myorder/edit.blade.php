@@ -11,6 +11,14 @@ function previewImage(input) {
     const noPhotoText = document.getElementById('no-photo-text');
 
     if (input.files && input.files[0]) {
+        // PDF tidak punya preview gambar: cukup tampilkan nama file.
+        if (input.files[0].type === 'application/pdf') {
+            previewImage.classList.add('hidden');
+            noPhotoText.classList.remove('hidden');
+            noPhotoText.textContent = 'PDF: ' + input.files[0].name;
+            return;
+        }
+
         const reader = new FileReader();
 
         reader.onload = function(e) {
@@ -181,10 +189,21 @@ function previewImage(input) {
                             <div class="bg-white rounded-lg overflow-hidden">
                     @php $initialLampiran = \App\Support\Conversation::initialLampirans($orderPerbaikan)->first(); @endphp
                                 <div id="preview-container" class="flex items-center justify-center h-48">
+                                    @if($initialLampiran && $initialLampiran->isPdf())
+                                        <a href="{{ $initialLampiran->url }}" target="_blank" title="{{ $initialLampiran->display_name }}"
+                                            class="flex flex-col items-center justify-center gap-1 text-red-700 hover:text-red-800">
+                                            <svg class="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
+                                            </svg>
+                                            <span class="max-w-[12rem] truncate text-sm font-medium">{{ \Illuminate\Support\Str::limit($initialLampiran->display_name, 20) }}</span>
+                                        </a>
+                                    @endif
                                     <img id="preview-image"
-                                        src="{{ $initialLampiran ? Storage::url($initialLampiran->path) : '' }}"
+                                        src="{{ $initialLampiran && ! $initialLampiran->isPdf() ? Storage::url($initialLampiran->path) : '' }}"
                                         alt="Preview Photo"
-                                        class="w-full h-48 object-contain {{ $initialLampiran ? '' : 'hidden' }}">
+                                        class="w-full h-48 object-contain {{ $initialLampiran && ! $initialLampiran->isPdf() ? '' : 'hidden' }}">
                                     <p id="no-photo-text" class="text-sm text-gray-500 {{ $initialLampiran ? 'hidden' : '' }}">
                                         Tidak ada foto
                                     </p>
@@ -206,11 +225,10 @@ function previewImage(input) {
                                     <div class="flex text-sm text-gray-600 justify-center">
                                         <label for="foto"
                                             class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
-                                            <span>Upload foto</span>
-                                            <input id="foto" name="foto" type="file" class="sr-only" accept="image/*" onchange="previewImage(this)">
+                                            <span>Upload foto</span>                                            <input id="foto" name="foto" type="file" class="sr-only" accept="image/*,.pdf,application/pdf" onchange="previewImage(this)">
                                         </label>
                                     </div>
-                                    <p class="text-xs text-gray-500">PNG, JPG, GIF maks 2MB (otomatis dikompresi)</p>
+                                    <p class="text-xs text-gray-500">PNG, JPG, GIF, atau PDF maks 5MB</p>
                                 </div>
                             </div>
                         </div>
@@ -310,7 +328,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if(editForm && editFoto){
         editForm.addEventListener('submit', function(e){
             const f=editFoto.files && editFoto.files[0];
-            if(!f || f.size <= 1536*1024) return;
+            if(!f || f.type==='application/pdf' || f.size <= 1536*1024) return;
             e.preventDefault();
             const btn=editForm.querySelector('button[type="submit"]');
             const origText=btn?btn.textContent:'';

@@ -146,20 +146,15 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-4 border-t border-gray-100 mt-4">
                         <div class="sm:col-span-1">
-                            <h3 class="text-sm font-medium text-gray-500 mb-1">Foto</h3>
+                            <h3 class="text-sm font-medium text-gray-500 mb-1">Lampiran</h3>
                             @if($initialLampirans->isNotEmpty())
                                 <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 min-h-[7rem]">
                                     <div class="grid grid-cols-2 gap-1.5">
                                         @foreach($initialLampirans as $lampiran)
-                                            <a href="{{ asset('storage/' . $lampiran->path) }}" target="_blank" class="block">
-                                                <img src="{{ asset('storage/' . $lampiran->path) }}" alt="Foto"
-                                                    class="w-full h-14 object-cover rounded"
-                                                    loading="lazy"
-                                                    onerror="this.onerror=null; this.classList.add('error-image'); this.parentNode.innerHTML = '<div class=\'text-center p-1\'><svg class=\'mx-auto h-6 w-6 text-gray-400\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'1\' d=\'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z\'></path></svg><p class=\'mt-1 text-xs text-gray-500\'>Gagal memuat gambar</p></div>';">
-                                            </a>
+                                            @include('components.lampiran-preview', ['lampiran' => $lampiran])
                                         @endforeach
                                     </div>
-                                    <p class="mt-1 text-xs text-gray-500">{{ $initialLampirans->count() }} foto</p>
+                                    <p class="mt-1 text-xs text-gray-500">{{ $initialLampirans->count() }} file</p>
                                 </div>
                             @else
                                 <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-28 flex items-center justify-center">
@@ -167,7 +162,7 @@
                                         <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                         </svg>
-                                        <p class="mt-1 text-xs text-gray-500">Tidak ada foto</p>
+                                        <p class="mt-1 text-xs text-gray-500">Tidak ada lampiran</p>
                                     </div>
                                 </div>
                             @endif
@@ -357,8 +352,8 @@
                 <textarea name="message" rows="2" required class="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:ring-2 focus:ring-blue-300" placeholder="Ketik pesan Anda di sini..."></textarea>
                 <div class="flex items-center gap-2">
                     <label class="inline-flex items-center px-3 py-2 border border-dashed border-gray-300 rounded-lg cursor-pointer text-sm">
-                        <input type="file" name="photo" accept="image/*" class="hidden" id="reply-photo-upload" onchange="handleImagePreview(this)">
-                        <span class="text-blue-600 font-medium">Unggah Foto</span>
+                        <input type="file" name="photo" accept="image/*,.pdf,application/pdf" class="hidden" id="reply-photo-upload" onchange="handleImagePreview(this)">
+                        <span class="text-blue-600 font-medium">Unggah Foto / PDF</span>
                     </label>
                     <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">Kirim Balasan</button>
                 </div>
@@ -395,25 +390,44 @@
 <script>
 function handleImagePreview(input) {
     var preview = document.getElementById('image-preview');
-    var placeholder = document.getElementById('upload-placeholder');
     var previewImg = preview ? preview.querySelector('img') : null;
-    if (input.files && input.files[0] && previewImg) {
+    var file = input.files && input.files[0];
+    if (!preview || !previewImg) return;
+
+    if (file && file.type !== 'application/pdf') {
         var reader = new FileReader();
         reader.onload = function(e) {
             previewImg.src = e.target.result;
+            previewImg.classList.remove('hidden');
             preview.classList.remove('hidden');
-            placeholder.classList.add('hidden');
         };
-        reader.readAsDataURL(input.files[0]);
+        reader.readAsDataURL(file);
+        return;
+    }
+
+    // PDF tidak bisa dipreview sebagai gambar: tampilkan nama file saja.
+    if (file) {
+        previewImg.removeAttribute('src');
+        previewImg.classList.add('hidden');
+        var label = preview.querySelector('.preview-filename');
+        if (!label) {
+            label = document.createElement('span');
+            label.className = 'preview-filename text-xs text-gray-600';
+            preview.appendChild(label);
+        }
+        label.textContent = 'PDF: ' + file.name;
+        preview.classList.remove('hidden');
     }
 }
 function removeImage() {
     var input = document.getElementById('reply-photo-upload');
     var preview = document.getElementById('image-preview');
-    var placeholder = document.getElementById('upload-placeholder');
     if (input) input.value = '';
-    if (preview) preview.classList.add('hidden');
-    if (placeholder) placeholder.classList.remove('hidden');
+    if (preview) {
+        preview.classList.add('hidden');
+        var label = preview.querySelector('.preview-filename');
+        if (label) label.textContent = '';
+    }
 }
 function closeConfirmationModal() {
     var modal = document.getElementById('confirmationModal');

@@ -172,6 +172,29 @@ class PengajuanServiceTest extends TestCase
         Storage::disk('public')->assertExists($pengajuan->lampirans->first()->path);
     }
 
+    public function test_create_stores_pdf_initial_attachment(): void
+    {
+        Storage::fake('public');
+
+        $user = $this->makeUser();
+        $kategori = KategoriPengajuan::where('name', 'Printer')->firstOrFail();
+
+        $pengajuan = app(PengajuanService::class)->create($user, [
+            'kategori_id' => $kategori->id,
+            'deskripsi' => 'Printer rusak',
+        ], [
+            UploadedFile::fake()->create('berita-acara.pdf', 200, 'application/pdf'),
+        ]);
+
+        $lampiran = $pengajuan->lampirans->first();
+
+        $this->assertCount(1, $pengajuan->lampirans);
+        $this->assertSame('pdf', $lampiran->extension());
+        $this->assertTrue($lampiran->isPdf());
+        $this->assertFalse($lampiran->isImage());
+        Storage::disk('public')->assertExists($lampiran->path);
+    }
+
     private function makeUser(string $email = 'user@example.com'): User
     {
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'Information Technology', 'status' => 1]);

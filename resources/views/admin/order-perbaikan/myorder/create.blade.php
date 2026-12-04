@@ -144,11 +144,11 @@
                                 <div class="flex text-sm text-gray-600 justify-center">
                                     <label for="foto" class="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
                                         <span>Upload foto</span>
-                                        <input id="foto" name="foto" type="file" class="sr-only" accept="image/*">
+                                        <input id="foto" name="foto" type="file" class="sr-only" accept="image/*,.pdf,application/pdf">
                                     </label>
                                     <p class="pl-1">atau drag & drop</p>
                                 </div>
-                                <p class="text-xs text-gray-500">PNG, JPG, GIF maks 2MB (otomatis dikompresi)</p>
+                                <p class="text-xs text-gray-500">PNG, JPG, GIF, atau PDF maks 5MB</p>
                                 <p id="file-name" class="text-sm text-green-600 font-medium hidden"></p>
                                 <div id="preview-container" class="hidden mt-3">
                                     <img id="preview-image" src="#" alt="Preview" class="w-24 h-24 object-cover rounded-lg mx-auto border">
@@ -194,10 +194,9 @@ document.addEventListener('DOMContentLoaded', function(){
         fotoInput.closest('div.space-y-1')?.appendChild(fotoError);
     }
     function validateFoto(file){
-        // Format salah → tolak langsung. Ukuran >2MB tidak ditolak:
-        // dikompresi otomatis saat submit agar lolos limit server.
-        const allowed=['image/jpeg','image/png','image/jpg','image/gif'];
-        if(!allowed.includes(file.type)) return 'Format foto harus JPG, JPEG, PNG, atau GIF.';
+        // PDF boleh (tanpa kompresi); format lain harus gambar.
+        const allowed=['image/jpeg','image/png','image/jpg','image/gif','application/pdf'];
+        if(!allowed.includes(file.type)) return 'Format file harus JPG, JPEG, PNG, GIF, atau PDF.';
         return null;
     }
     function resetFoto(msg){
@@ -241,8 +240,10 @@ document.addEventListener('DOMContentLoaded', function(){
                 if(err){ resetFoto(err); return; }
                 if(fotoError) fotoError.textContent='';
                 const sizeMB=file.size/1024/1024;
-                fileName.textContent=file.name+' ('+sizeMB.toFixed(2)+' MB)'+(sizeMB>2?' — akan dikompresi otomatis':'');
+                const isPdf=file.type==='application/pdf';
+                fileName.textContent=file.name+' ('+sizeMB.toFixed(2)+' MB)'+(!isPdf&&sizeMB>2?' — akan dikompresi otomatis':'');
                 fileName.classList.remove('hidden');
+                if(isPdf){ return; } // PDF tidak dipreview sebagai gambar
                 const reader=new FileReader();
                 reader.onload=e=>{
                     previewImage.src=e.target.result;
@@ -272,7 +273,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if(createForm && fotoInput){
         createForm.addEventListener('submit', function(e){
             const f=fotoInput.files && fotoInput.files[0];
-            if(!f || f.size <= 1536*1024) return; // sudah kecil, lanjut normal
+            if(!f || f.type==='application/pdf' || f.size <= 1536*1024) return; // kecil/PDF: lanjut normal
             e.preventDefault();
             const btn=createForm.querySelector('button[type="submit"]');
             const origText=btn?btn.textContent:'';

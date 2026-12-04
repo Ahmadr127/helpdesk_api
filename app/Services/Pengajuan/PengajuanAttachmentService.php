@@ -22,8 +22,8 @@ class PengajuanAttachmentService
     ): array {
         $files = array_values(array_filter($files));
 
-        if (count($files) > 3) {
-            throw new \InvalidArgumentException('Maksimal 3 lampiran.');
+        if (count($files) > PengajuanLampiran::MAX_FILES) {
+            throw new \InvalidArgumentException('Maksimal '.PengajuanLampiran::MAX_FILES.' lampiran.');
         }
 
         $jenisCode = $pengajuan->kategori?->jenis?->code ?? 'IT';

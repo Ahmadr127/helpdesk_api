@@ -88,7 +88,17 @@
                             <div
                                 class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-32 flex items-center justify-center">
                                 @php $initialLampiran = \App\Support\Conversation::initialLampirans($ticket)->first(); @endphp
-                                @if($initialLampiran)
+                                @if($initialLampiran && $initialLampiran->isPdf())
+                                <a href="{{ $initialLampiran->url }}" target="_blank" title="{{ $initialLampiran->display_name }}"
+                                    class="flex flex-col items-center justify-center gap-1 text-red-700 hover:text-red-800">
+                                    <svg class="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                            d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
+                                    </svg>
+                                    <span class="max-w-[10rem] truncate text-xs font-medium">{{ \Illuminate\Support\Str::limit($initialLampiran->display_name, 20) }}</span>
+                                </a>
+                                @elseif($initialLampiran)
                                 <a href="{{ asset('storage/' . $initialLampiran->path) }}" target="_blank" title="Klik untuk perbesar"
                                     onclick="openTicketPhoto(event, '{{ asset('storage/' . $initialLampiran->path) }}')"
                                     class="flex items-center justify-center h-full max-h-full max-w-full overflow-hidden cursor-zoom-in group relative">
@@ -106,7 +116,7 @@
                                             d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
                                         </path>
                                     </svg>
-                                    <p class="mt-2 text-gray-500">Tidak ada foto</p>
+                                    <p class="mt-2 text-gray-500">Tidak ada lampiran</p>
                                 </div>
                                 @endif
                             </div>
@@ -363,10 +373,10 @@
                     <!-- Image Upload (1/3) -->
                     <div class="lg:col-span-1">
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Lampirkan Foto <span class="text-gray-400 font-normal">(opsional)</span>
+                            Lampirkan Foto / PDF <span class="text-gray-400 font-normal">(opsional)</span>
                         </label>
                         <label for="photo-upload" class="block border border-dashed border-gray-300 rounded-lg p-3 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/50 transition-colors min-h-[7rem] flex flex-col items-center justify-center">
-                            <input type="file" name="photo" accept="image/*" class="sr-only" id="photo-upload"
+                            <input type="file" name="photo" accept="image/*,.pdf,application/pdf" class="sr-only" id="photo-upload"
                                 onchange="handleImagePreview(this)">
                             <div id="upload-placeholder" class="flex flex-col items-center justify-center">
                                 <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor"
@@ -375,8 +385,8 @@
                                         d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
                                     </path>
                                 </svg>
-                                <span class="mt-1 text-sm font-medium text-blue-600 hover:text-blue-700">Unggah Foto</span>
-                                <span class="mt-0.5 text-[11px] text-gray-500">Maks 5MB · JPG/PNG/GIF · <span id="photo-name">Belum ada file</span></span>
+                                <span class="mt-1 text-sm font-medium text-blue-600 hover:text-blue-700">Unggah Foto / PDF</span>
+                                <span class="mt-0.5 text-[11px] text-gray-500">Maks 5MB · JPG/PNG/GIF/PDF · <span id="photo-name">Belum ada file</span></span>
                             </div>
                             <div id="image-preview" class="hidden">
                                 <img src="" alt="Preview" class="max-h-28 mx-auto rounded" id="preview-image">
@@ -459,14 +469,24 @@ function handleImagePreview(input) {
 
     if (input.files && input.files[0]) {
         const file = input.files[0];
+
+        photoNamePreview.textContent = file.name;
+        photoName.textContent = file.name;
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+
+        // PDF tidak bisa dipreview sebagai <img>: cukup tampilkan nama filenya.
+        if (file.type === 'application/pdf') {
+            previewImg.removeAttribute('src');
+            previewImg.classList.add('hidden');
+            return;
+        }
+
         const reader = new FileReader();
 
         reader.onload = function(e) {
             previewImg.src = e.target.result;
-            photoNamePreview.textContent = file.name;
-            photoName.textContent = file.name;
-            preview.classList.remove('hidden');
-            placeholder.classList.add('hidden');
+            previewImg.classList.remove('hidden');
         }
 
         reader.readAsDataURL(file);
@@ -478,11 +498,16 @@ function removeImage() {
     const preview = document.getElementById('image-preview');
     const placeholder = document.getElementById('upload-placeholder');
     const photoName = document.getElementById('photo-name');
+    const previewImg = document.getElementById('preview-image');
 
     input.value = '';
     preview.classList.add('hidden');
     placeholder.classList.remove('hidden');
-    photoName.textContent = 'Belum ada file dipilih';
+    photoName.textContent = 'Belum ada file';
+    if (previewImg) {
+        previewImg.removeAttribute('src');
+        previewImg.classList.remove('hidden');
+    }
 }
 
 document.addEventListener('DOMContentLoaded', function() {

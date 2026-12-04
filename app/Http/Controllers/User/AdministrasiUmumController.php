@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\KategoriPengajuan;
 use App\Models\Pengajuan;
+use App\Models\PengajuanLampiran;
 use App\Services\Pengajuan\PengajuanScopeService;
 use App\Services\Pengajuan\PengajuanService;
 use App\Services\Pengajuan\PengajuanWorkflowService;
@@ -139,7 +140,7 @@ class AdministrasiUmumController extends Controller
             'building_id' => 'nullable|exists:buildings,id',
             'keluhan' => 'required|string',
             'prioritas' => 'required|in:RENDAH,SEDANG,TINGGI/URGENT',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         // Resolve kategori_id (prefer id, fallback resolve by name for legacy)
@@ -246,7 +247,7 @@ class AdministrasiUmumController extends Controller
             'lokasi' => 'nullable|exists:locations,id',
             'keluhan' => 'required|string',
             'prioritas' => 'required|in:low,medium,high',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+            'foto' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         $data = [

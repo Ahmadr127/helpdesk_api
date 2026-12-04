@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\KategoriPengajuan;
 use App\Models\Pengajuan;
+use App\Models\PengajuanLampiran;
 use App\Models\User;
 use App\Services\Pengajuan\PengajuanListFilter;
 use App\Services\Pengajuan\PengajuanScopeService;
@@ -147,7 +148,7 @@ class TicketAdminController extends Controller
         $validated = $request->validate([
             'notes' => 'required|string',
             'status' => 'required|in:in_progress,pending_confirmation,confirmed,rejected,ditutup,tutup,closed',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         if (! $this->scope->canAct(auth()->user(), $ticket)) {
@@ -184,7 +185,7 @@ class TicketAdminController extends Controller
             // mengubah status. Alias lama tetap diterima lalu dinormalisasi.
             'status' => 'nullable|in:open,in_progress,pending_confirmation,confirmed,rejected,ditutup,tutup,closed',
             'action' => 'nullable|in:reply,start,close,confirm,reject',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         $target = $this->resolveTargetStatus($validated['status'] ?? null, $validated['action'] ?? null);
@@ -416,7 +417,7 @@ class TicketAdminController extends Controller
             'building_id' => 'nullable|exists:buildings,id',
             'description' => 'required|string',
             'priority' => 'required|in:low,medium,high',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         $user = auth()->user();
@@ -470,7 +471,7 @@ class TicketAdminController extends Controller
             'location_id' => 'nullable|exists:locations,id',
             'building_id' => 'nullable|exists:buildings,id',
             'priority' => 'required|in:low,medium,high',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
         ]);
 
         $data = [
