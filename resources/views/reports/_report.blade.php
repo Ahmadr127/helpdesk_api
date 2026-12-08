@@ -1,18 +1,4 @@
-{{--
-    Partial report pengajuan (dipakai bersama shell admin & user).
 
-    Parameter:
-    - $pengajuans      (wajib) LengthAwarePaginator App\Models\Pengajuan
-    - $summary         (opsional) array hasil ReportService::summary() → kartu default
-    - $summaryCards    (opsional) override array kartu: [label, value, sub?, color?]
-    - $columns         (opsional) array kolom; default lengkap
-    - $route           (opsional) URL form filter; default url()->current()
-    - $detailRoute     (opsional) nama route detail; jika diisi kolom Aksi muncul
-    - $exportUrl       (opsional) href export (GET)
-    - $exportAction    (opsional) nama fungsi JS yang menangani export (mis. exportSirs)
-    - $showJenis / $showKategori / $showDepartment / $showYear / $selectable (bool, opsional)
-    - $kategoris, $jenisList, $departments, $years (opsional) opsi dropdown
---}}
 @php
     $pengajuans = $pengajuans ?? null;
 
@@ -32,6 +18,9 @@
     $showYear = $showYear ?? false;
     $selectable = $selectable ?? false;
     $compactFilter = $compactFilter ?? false;
+    $statusColumns = $statusColumns ?? false;
+    $respondSla = $respondSla ?? \App\Services\Report\ReportService::RESPONSE_SLA_MINUTES;
+    $showRespondSlaInput = $showRespondSlaInput ?? false;
     $defaultJenis = $defaultJenis ?? null;
     // _filter=1 menandakan form di-submit; tanpa itu gunakan default jenis halaman.
     // Tidak ada checkbox yang dicentang = semua.
@@ -121,10 +110,13 @@
         };
     };
 
-    $labels = [
+    // $labels boleh di-override per halaman (mis. report SIRS memakai "Tgl Dibuka").
+    $labels = array_merge([
         'nomor' => 'Nomor',
         'tanggal' => 'Tanggal',
         'created_at' => 'Tanggal Dibuat',
+        'started_at' => 'Tanggal Respond',
+        'confirmed_at' => 'Tanggal Konfirmasi',
         'pemohon' => 'Pemohon',
         'jenis' => 'Jenis',
         'kategori' => 'Kategori',
@@ -138,7 +130,7 @@
         'closed_at' => 'Tanggal Selesai',
         'kinerja' => 'Status Kinerja',
         'aksi' => 'Aksi',
-    ];
+    ], $labels ?? []);
 
     $formatDuration = function ($from, $to) {
         if (! $from || ! $to) {

@@ -8,6 +8,14 @@
         'pengajuans' => $pengajuans,
         'summaryCards' => $summaryCards,
         'columns' => $columns,
+        'labels' => [
+            'created_at' => 'Tgl Dibuka',
+            'started_at' => 'Tgl Dalam Proses',
+            'response_time' => 'Waktu Respond',
+            'closed_at' => 'Tgl Ditutup',
+            'waktu_proses' => 'Waktu Selesai',
+            'confirmed_at' => 'Tgl Dikonfirmasi',
+        ],
         'route' => $route,
         'detailRoute' => $detailRoute,
         'exportRoute' => $exportRoute,
@@ -22,6 +30,7 @@
         'selectable' => $selectable,
         'defaultJenis' => $defaultJenis,
         'compactFilter' => true,
+        'statusColumns' => true,
     ])
 </div>
 @endsection

@@ -36,11 +36,25 @@
                             {{ $labels[$column] ?? $column }}
                         @endif
                         @if($column === 'response_time')
-                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">started_at − created_at</div>
+                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">
+                                {{ $statusColumns ? 'Dalam Proses − Dibuka' : 'started_at − created_at' }}
+                            </div>
                         @elseif($column === 'waktu_proses')
-                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">closed_at − started_at</div>
+                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">
+                                {{ $statusColumns ? 'Ditutup − Dalam Proses' : 'closed_at − started_at' }}
+                            </div>
                         @elseif($column === 'kinerja')
-                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">response ≤ 1 jam sejak created_at</div>
+                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">
+                                {{ $statusColumns ? 'respond ≤ 1 jam sejak Dibuka' : 'response ≤ 1 jam sejak created_at' }}
+                            </div>
+                        @elseif($statusColumns && $column === 'created_at')
+                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">status Dibuka</div>
+                        @elseif($statusColumns && $column === 'started_at')
+                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">status Dalam Proses</div>
+                        @elseif($statusColumns && $column === 'closed_at')
+                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">status Ditutup</div>
+                        @elseif($statusColumns && $column === 'confirmed_at')
+                            <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">status Dikonfirmasi</div>
                         @endif
                     </th>
                 @endforeach
@@ -87,6 +101,15 @@
                                         title="{{ $pengajuan->created_at->format('l, d F Y H:i:s') }} · {{ $pengajuan->created_at->diffForHumans() }}"
                                     @endif>
                                     {{ $pengajuan->created_at?->format('d/m/Y H:i') ?? '-' }}
+                                </td>
+                                @break
+
+                            @case('started_at')
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600"
+                                    @if($pengajuan->started_at)
+                                        title="{{ $pengajuan->started_at->format('l, d F Y H:i:s') }} · {{ $pengajuan->started_at->diffForHumans() }}"
+                                    @endif>
+                                    {{ $pengajuan->started_at?->format('d/m/Y H:i') ?? '-' }}
                                 </td>
                                 @break
 
@@ -196,6 +219,15 @@
                                         title="{{ $pengajuan->closed_at->format('l, d F Y H:i:s') }} · {{ $pengajuan->closed_at->diffForHumans() }}"
                                     @endif>
                                     {{ $pengajuan->closed_at?->format('d/m/Y H:i') ?? '-' }}
+                                </td>
+                                @break
+
+                            @case('confirmed_at')
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600"
+                                    @if($pengajuan->confirmed_at)
+                                        title="{{ $pengajuan->confirmed_at->format('l, d F Y H:i:s') }} · {{ $pengajuan->confirmed_at->diffForHumans() }}"
+                                    @endif>
+                                    {{ $pengajuan->confirmed_at?->format('d/m/Y H:i') ?? '-' }}
                                 </td>
                                 @break
 

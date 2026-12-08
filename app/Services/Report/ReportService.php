@@ -27,8 +27,8 @@ class ReportService
     public const STATUSES = [
         'open' => 'Dibuka',
         'in_progress' => 'Dalam Proses',
-        'ditutup' => 'Menunggu Konfirmasi',
-        'confirmed' => 'Selesai',
+        'ditutup' => 'Ditutup',
+        'confirmed' => 'Dikonfirmasi',
         'rejected' => 'Ditolak',
     ];
 
@@ -191,8 +191,10 @@ class ReportService
      *
      * @return array{responded:int,processed:int,under_60_response:int,under_60_process:int,response_pct:float,process_pct:float,avg_response_minutes:int,avg_process_minutes:int,under_60:int,percentage:float,avg_minutes:int}
      */
-    public function performance(Builder $query): array
+    public function performance(Builder $query, ?int $responseSlaMinutes = null): array
     {
+        $responseSlaMinutes = $responseSlaMinutes ?? self::RESPONSE_SLA_MINUTES;
+
         $rows = (clone $query)->reorder()->get(['id', 'status', 'created_at', 'started_at', 'closed_at']);
 
         $respDurations = $rows
@@ -207,7 +209,7 @@ class ReportService
 
         $responded = $respDurations->count();
         $processed = $procDurations->count();
-        $under60Response = $respDurations->filter(fn (int $m) => $m <= self::RESPONSE_SLA_MINUTES)->count();
+        $under60Response = $respDurations->filter(fn (int $m) => $m <= $responseSlaMinutes)->count();
         $under60Process = $procDurations->filter(fn (int $m) => $m <= self::RESPONSE_SLA_MINUTES)->count();
 
         $result = [
@@ -253,12 +255,14 @@ class ReportService
     }
 
     /** Label Status Kinerja (sama dengan kolom tabel web). */
-    public function kinerjaLabel(Pengajuan $pengajuan): string
+    public function kinerjaLabel(Pengajuan $pengajuan, ?int $responseSlaMinutes = null): string
     {
+        $responseSlaMinutes = $responseSlaMinutes ?? self::RESPONSE_SLA_MINUTES;
+
         if ($pengajuan->created_at && $pengajuan->started_at) {
-            return $pengajuan->created_at->diffInMinutes($pengajuan->started_at) <= self::RESPONSE_SLA_MINUTES
-                ? 'Response ≤ 60 Menit'
-                : 'Response > 60 Menit';
+            return $pengajuan->created_at->diffInMinutes($pengajuan->started_at) <= $responseSlaMinutes
+                ? "Response ≤ {$responseSlaMinutes} Menit"
+                : "Response > {$responseSlaMinutes} Menit";
         }
 
         return $pengajuan->created_at ? 'Belum Direspon' : '-';

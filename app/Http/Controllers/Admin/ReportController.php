@@ -60,9 +60,18 @@ class ReportController extends Controller
         $reqJenis = (array) $request->input('jenis', [$defaultJenis]);
         $reqJenis = array_values(array_filter(array_map('strval', array_map('trim', $reqJenis))));
 
+        $isSirs = $view === 'admin.report-sirs.index';
+
+        // Batas respond (menit) untuk kolom Status Kinerja. Report SIRS bisa diatur
+        // lewat input filter, default 15 menit; halaman lain tetap memakai SLA bawaan.
+        $respondSla = $isSirs
+            ? (int) $request->input('respond_sla', 15)
+            : ReportService::RESPONSE_SLA_MINUTES;
+        $respondSla = $respondSla >= 1 ? min($respondSla, 10080) : 15;
+
         $query = $this->report->query($request);
         $summary = $this->report->summary($query);
-        $performance = $this->report->performance($query);
+        $performance = $this->report->performance($query, $respondSla);
         $pengajuans = $this->report->paginate(clone $query, $request);
 
         // years filter juga pakai pivot jenisList agar joint kategori (dua jenis) terhitung di tahunnya.
@@ -86,7 +95,7 @@ class ReportController extends Controller
                     'color' => 'blue',
                 ],
                 [
-                    'label' => 'Waktu Respond ≤ 60 Menit',
+                    'label' => 'Waktu Respond ≤ '.$respondSla.' Menit',
                     'value' => number_format($performance['under_60_response'], 0, ',', '.'),
                     'sub' => $performance['responded'].' tiket sudah direspon',
                     'color' => 'green',
@@ -104,7 +113,14 @@ class ReportController extends Controller
                     'color' => 'purple',
                 ],
             ],
-            'columns' => ['nomor', 'pemohon', 'kategori', 'created_at', 'response_time', 'waktu_proses', 'closed_at', 'kinerja', 'pj'],
+            'respondSla' => $respondSla,
+            'showRespondSlaInput' => $isSirs,
+            // Report SIRS: kolom tanggal mengikuti alur status
+            // Dibuka (created_at) → Dalam Proses (started_at) → Ditutup (closed_at) → Dikonfirmasi (confirmed_at).
+            // Report SIRS: tanpa kolom Nomor & Penanggung Jawab.
+            'columns' => $isSirs
+                ? ['pemohon', 'kategori', 'created_at', 'started_at', 'response_time', 'closed_at', 'waktu_proses', 'confirmed_at', 'kinerja']
+                : ['nomor', 'pemohon', 'kategori', 'created_at', 'response_time', 'waktu_proses', 'closed_at', 'kinerja', 'pj'],
             'route' => route($view),
             'exportRoute' => $exportRoute,
             'exportAction' => 'exportReport',
@@ -143,12 +159,15 @@ class ReportController extends Controller
 
         $slug = $slug !== '' ? $slug : 'semua';
 
-        return $this->streamCsv($query, "report-{$slug}-".now()->format('Ymd-His').'.csv');
+        $respondSla = (int) $request->input('respond_sla', ReportService::RESPONSE_SLA_MINUTES);
+        $respondSla = $respondSla >= 1 ? min($respondSla, 10080) : ReportService::RESPONSE_SLA_MINUTES;
+
+        return $this->streamCsv($query, "report-{$slug}-".now()->format('Ymd-His').'.csv', $respondSla);
     }
 
-    protected function streamCsv(Builder $query, string $fileName)
+    protected function streamCsv(Builder $query, string $fileName, int $respondSla = ReportService::RESPONSE_SLA_MINUTES)
     {
-        return response()->streamDownload(function () use ($query) {
+        return response()->streamDownload(function () use ($query, $respondSla) {
             $out = fopen('php://output', 'w');
 
             // BOM agar Excel membaca UTF-8 dengan benar.
@@ -186,7 +205,7 @@ class ReportController extends Controller
                         $this->report->durationLabel($pengajuan->created_at, $pengajuan->started_at),
                         $this->report->durationLabel($pengajuan->started_at, $pengajuan->closed_at),
                         $pengajuan->closed_at?->format('d/m/Y H:i') ?? '-',
-                        $this->report->kinerjaLabel($pengajuan),
+                        $this->report->kinerjaLabel($pengajuan, $respondSla),
                         $pengajuan->kategori?->jenisNames,
                         $pengajuan->department?->name,
                         $pengajuan->building?->name,
