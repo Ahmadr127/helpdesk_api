@@ -74,6 +74,13 @@ class ReportController extends Controller
         $performance = $this->report->performance($query, $respondSla);
         $pengajuans = $this->report->paginate(clone $query, $request);
 
+        // Persentase Status Kinerja: tiket dengan response ≤ SLA dibagi seluruh
+        // tiket pada filter (tiket yang belum direspon ikut dihitung, karena
+        // belum memenuhi SLA). Dipakai kartu ringkasan Report SIRS.
+        $kinerjaPct = $summary['total'] > 0
+            ? round(($performance['under_60_response'] / $summary['total']) * 100, 1)
+            : 0.0;
+
         // years filter juga pakai pivot jenisList agar joint kategori (dua jenis) terhitung di tahunnya.
         $reqJenisIds = \App\Models\KategoriPengajuan::whereHas('jenisList', fn (Builder $k) => $k->whereIn('code', $reqJenis))
             ->pluck('id');
@@ -97,21 +104,28 @@ class ReportController extends Controller
                 [
                     'label' => 'Waktu Respond ≤ '.$respondSla.' Menit',
                     'value' => number_format($performance['under_60_response'], 0, ',', '.'),
-                    'sub' => $performance['responded'].' tiket sudah direspon',
+                    'sub' => 'dari '.$performance['responded'].' tiket yang sudah direspon',
                     'color' => 'green',
                 ],
                 [
                     'label' => 'Waktu Proses ≤ 60 Menit',
                     'value' => number_format($performance['under_60_process'], 0, ',', '.'),
-                    'sub' => $performance['processed'].' tiket sudah diproses',
+                    'sub' => 'dari '.$performance['processed'].' tiket yang sudah diproses',
                     'color' => 'yellow',
                 ],
-                [
-                    'label' => 'Tingkat Penyelesaian',
-                    'value' => round($summary['completion_rate'], 1).'%',
-                    'sub' => $summary['done'].' selesai dari '.$summary['total'],
-                    'color' => 'purple',
-                ],
+                $isSirs
+                    ? [
+                        'label' => 'Status Kinerja',
+                        'value' => number_format($kinerjaPct, 1, ',', '.').'%',
+                        'sub' => $performance['under_60_response'].' dari '.$summary['total'].' tiket response ≤ '.$respondSla.' menit',
+                        'color' => $kinerjaPct >= 75 ? 'green' : ($kinerjaPct >= 50 ? 'yellow' : 'red'),
+                    ]
+                    : [
+                        'label' => 'Tingkat Penyelesaian',
+                        'value' => round($summary['completion_rate'], 1).'%',
+                        'sub' => $summary['done'].' selesai dari '.$summary['total'],
+                        'color' => 'purple',
+                    ],
             ],
             'respondSla' => $respondSla,
             'showRespondSlaInput' => $isSirs,

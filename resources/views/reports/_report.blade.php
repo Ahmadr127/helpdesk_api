@@ -35,11 +35,6 @@
     $exportAction = $exportAction ?? null;
     $route = $route ?? url()->current();
 
-    // Kartu ringkasan: gunakan $summaryCards bila diberikan, selainnya bangun dari $summary.
-    // Definisi status (selaras dengan dashboard & ringkasan mobile):
-    // - aktif    = open + in_progress (sedang dikerjakan)
-    // - menunggu = ditutup (menunggu konfirmasi pemohon)
-    // - selesai  = confirmed + rejected (sudah final)
     $summaryCards = $summaryCards ?? null;
     if (! $summaryCards && ! empty($summary)) {
         $summaryCards = [
@@ -168,7 +163,7 @@
         return request()->fullUrlWithQuery(['sort' => $column, 'direction' => $next, 'page' => 1]);
     };
 
-    $activeFilters = collect(['q', 'status', 'kategori_id', 'jenis', 'department_id', 'prioritas', 'date_from', 'date_to', 'year'])
+    $activeFilters = collect(['q', 'status', 'kategori_id', 'jenis', 'department_id', 'prioritas', 'date_from', 'date_to', 'year', 'respond_sla'])
         ->filter(fn ($key) => filled(request($key)))
         ->count();
 @endphp
@@ -191,81 +186,96 @@
 
     {{-- Filter & Tabel --}}
     @if($compactFilter)
-        {{-- Filter satu baris, menyatu dengan tabel --}}
+        {{-- Filter dua baris, menyatu dengan tabel --}}
         <div class="bg-white rounded-lg shadow-md border border-gray-100 overflow-hidden">
-            <form action="{{ $route }}" method="GET"
-                class="flex flex-wrap items-center gap-2 px-3 py-3 border-b border-gray-100 bg-gray-50">
+            <form action="{{ $route }}" method="GET" class="border-b border-gray-100 bg-gray-50">
                 <input type="hidden" name="sort" value="{{ $sort }}">
                 <input type="hidden" name="direction" value="{{ $direction }}">
                 <input type="hidden" name="_filter" value="1">
 
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari tiket / pemohon..."
-                    aria-label="Pencarian" class="{{ $fieldClass }} flex-1 min-w-[180px]">
+                {{-- Baris 1: pencarian, jenis/kategori, status, tahun, prioritas --}}
+                <div class="flex flex-wrap items-center gap-2 px-3 pt-3">
+                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari tiket / pemohon..."
+                        aria-label="Pencarian" class="{{ $fieldClass }} flex-1 min-w-[180px]">
 
-                @include('reports._filter-dropdowns')
+                    @include('reports._filter-dropdowns')
 
-                <select name="status" aria-label="Status" class="{{ $fieldClass }}">
-                    <option value="">Semua Status</option>
-                    @foreach($statuses as $value => $label)
-                        <option value="{{ $value }}" {{ request('status') === $value ? 'selected' : '' }}>{{ $label }}</option>
-                    @endforeach
-                </select>
-
-                @if($showYear && ! empty($years))
-                    <select name="year" aria-label="Tahun" class="{{ $fieldClass }}">
-                        <option value="">Tahun</option>
-                        @foreach($years as $year)
-                            <option value="{{ $year }}" {{ (string) request('year') === (string) $year ? 'selected' : '' }}>{{ $year }}</option>
+                    <select name="status" aria-label="Status" class="{{ $fieldClass }}">
+                        <option value="">Semua Status</option>
+                        @foreach($statuses as $value => $label)
+                            <option value="{{ $value }}" {{ request('status') === $value ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
-                @endif
 
-                <select name="prioritas" aria-label="Prioritas" class="{{ $fieldClass }}">
-                    <option value="">Prioritas</option>
-                    @foreach($prioritasList as $value => $label)
-                        <option value="{{ $value }}" {{ request('prioritas') === $value ? 'selected' : '' }}>{{ $label }}</option>
-                    @endforeach
-                </select>
+                    @if($showYear && ! empty($years))
+                        <select name="year" aria-label="Tahun" class="{{ $fieldClass }}">
+                            <option value="">Tahun</option>
+                            @foreach($years as $year)
+                                <option value="{{ $year }}" {{ (string) request('year') === (string) $year ? 'selected' : '' }}>{{ $year }}</option>
+                            @endforeach
+                        </select>
+                    @endif
 
-                <input type="date" name="date_from" value="{{ request('date_from') }}" aria-label="Dari tanggal" class="{{ $fieldClass }} w-[9.25rem]">
-                <input type="date" name="date_to" value="{{ request('date_to') }}" aria-label="Sampai tanggal" class="{{ $fieldClass }} w-[9.25rem]">
+                    <select name="prioritas" aria-label="Prioritas" class="{{ $fieldClass }}">
+                        <option value="">Prioritas</option>
+                        @foreach($prioritasList as $value => $label)
+                            <option value="{{ $value }}" {{ request('prioritas') === $value ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
-                <select name="per_page" aria-label="Baris per halaman" onchange="this.form.submit()" class="{{ $fieldClass }} w-[7rem]">
-                    @foreach($perPageOptions as $option)
-                        <option value="{{ $option }}" {{ (int) request('per_page', 10) === $option ? 'selected' : '' }}>
-                            {{ $option }} baris
-                        </option>
-                    @endforeach
-                </select>
+                {{-- Baris 2: rentang tanggal, batas respond, jumlah baris, dan aksi --}}
+                <div class="flex flex-wrap items-center gap-2 px-3 pt-2 pb-3">
+                    <input type="date" name="date_from" value="{{ request('date_from') }}" aria-label="Dari tanggal" class="{{ $fieldClass }} w-[9.25rem]">
+                    <input type="date" name="date_to" value="{{ request('date_to') }}" aria-label="Sampai tanggal" class="{{ $fieldClass }} w-[9.25rem]">
 
-                <button type="submit"
-                    class="inline-flex items-center px-4 h-9 bg-blue-600 text-white text-sm font-medium rounded-md shadow hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1.5" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                    </svg>
-                    Filter
-                </button>
+                    @if($showRespondSlaInput)
+                        <label class="inline-flex items-center gap-1.5 text-sm text-gray-600" title="Batas waktu respond untuk Status Kinerja">
+                            Respond &gt;
+                            <input type="number" name="respond_sla" min="1" max="10080" step="1" value="{{ $respondSla }}"
+                                aria-label="Batas respond (menit)" class="{{ $fieldClass }} w-[5.5rem]">
+                            menit
+                        </label>
+                    @endif
 
-                @if($activeFilters > 0)
-                    <a href="{{ $route }}"
-                        class="inline-flex items-center px-3 h-9 bg-gray-100 text-gray-600 text-sm font-medium rounded-md hover:bg-gray-200 transition-all"
-                        title="Reset filter">Reset</a>
-                @endif
+                    <select name="per_page" aria-label="Baris per halaman" onchange="this.form.submit()" class="{{ $fieldClass }} w-[7rem]">
+                        @foreach($perPageOptions as $option)
+                            <option value="{{ $option }}" {{ (int) request('per_page', 10) === $option ? 'selected' : '' }}>
+                                {{ $option }} baris
+                            </option>
+                        @endforeach
+                    </select>
 
-                @if($exportUrl)
-                    <a href="{{ $exportUrl }}"
-                        class="inline-flex items-center px-4 h-9 bg-green-600 text-white text-sm font-medium rounded-md shadow hover:bg-green-700 transition-all">
-                        Export CSV
-                    </a>
-                @elseif($exportAction)
-                    <button type="button" onclick="{{ $exportAction }}()"
-                        class="inline-flex items-center px-4 h-9 bg-green-600 text-white text-sm font-medium rounded-md shadow hover:bg-green-700 transition-all">
-                        Export CSV
-                    </button>
-                @endif
+                    <div class="ml-auto flex flex-wrap items-center gap-2">
+                        <button type="submit"
+                            class="inline-flex items-center px-4 h-9 bg-blue-600 text-white text-sm font-medium rounded-md shadow hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1.5" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                            </svg>
+                            Filter
+                        </button>
 
+                        @if($activeFilters > 0)
+                            <a href="{{ $route }}"
+                                class="inline-flex items-center px-3 h-9 bg-gray-100 text-gray-600 text-sm font-medium rounded-md hover:bg-gray-200 transition-all"
+                                title="Reset filter">Reset</a>
+                        @endif
+
+                        @if($exportUrl)
+                            <a href="{{ $exportUrl }}"
+                                class="inline-flex items-center px-4 h-9 bg-green-600 text-white text-sm font-medium rounded-md shadow hover:bg-green-700 transition-all">
+                                Export CSV
+                            </a>
+                        @elseif($exportAction)
+                            <button type="button" onclick="{{ $exportAction }}()"
+                                class="inline-flex items-center px-4 h-9 bg-green-600 text-white text-sm font-medium rounded-md shadow hover:bg-green-700 transition-all">
+                                Export CSV
+                            </button>
+                        @endif
+                    </div>
+                </div>
             </form>
 
             @include('reports._table')
@@ -363,6 +373,14 @@
                     <input type="date" id="filter-date-to" name="date_to" value="{{ request('date_to') }}"
                         class="w-full rounded-md border border-gray-300 bg-white shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 </div>
+
+                @if($showRespondSlaInput)
+                    <div>
+                        <label for="filter-respond-sla" class="block text-sm font-medium text-gray-700 mb-1">Batas Respond (menit)</label>
+                        <input type="number" id="filter-respond-sla" name="respond_sla" min="1" max="10080" step="1" value="{{ $respondSla }}"
+                            class="w-full rounded-md border border-gray-300 bg-white shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                @endif
 
                 <div>
                     <label for="filter-per-page" class="block text-sm font-medium text-gray-700 mb-1">Baris / Halaman</label>

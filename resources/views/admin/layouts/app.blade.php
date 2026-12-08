@@ -157,7 +157,7 @@
         @include('admin.layouts.navigation')
 
         <!-- Main Content -->
-        <div class="flex-1 px-4 py-8 md:ml-60">
+        <div class="flex-1 min-w-0 px-4 py-8 md:ml-60">
             <!-- Header bar -->
             <div
                 class="mb-2 bg-white rounded-xl shadow-sm p-4 flex justify-between items-center">

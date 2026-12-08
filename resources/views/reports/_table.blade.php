@@ -45,7 +45,7 @@
                             </div>
                         @elseif($column === 'kinerja')
                             <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">
-                                {{ $statusColumns ? 'respond ≤ 1 jam sejak Dibuka' : 'response ≤ 1 jam sejak created_at' }}
+                                {{ $statusColumns ? 'respond ≤ '.$respondSla.' menit sejak Dibuka' : 'response ≤ '.$respondSla.' menit sejak created_at' }}
                             </div>
                         @elseif($statusColumns && $column === 'created_at')
                             <div class="text-[10px] font-normal text-gray-400 normal-case tracking-normal">status Dibuka</div>
@@ -234,15 +234,15 @@
                             @case('kinerja')
                                 <td class="px-4 py-3 whitespace-nowrap text-sm"
                                     @if($pengajuan->created_at && $pengajuan->started_at)
-                                        title="created_at {{ $pengajuan->created_at->format('d/m/Y H:i') }} → started_at {{ $pengajuan->started_at->format('d/m/Y H:i') }} · Δ {{ $formatDuration($pengajuan->created_at, $pengajuan->started_at) }} (batas 1 jam)"
+                                        title="created_at {{ $pengajuan->created_at->format('d/m/Y H:i') }} → started_at {{ $pengajuan->started_at->format('d/m/Y H:i') }} · Δ {{ $formatDuration($pengajuan->created_at, $pengajuan->started_at) }} (batas {{ $respondSla }} menit)"
                                     @elseif($pengajuan->created_at)
                                         title="created_at {{ $pengajuan->created_at->format('d/m/Y H:i') }} · belum direspon"
                                     @endif>
                                     @if($pengajuan->created_at && $pengajuan->started_at)
-                                        @if($pengajuan->created_at->diffInMinutes($pengajuan->started_at) <= \App\Services\Report\ReportService::RESPONSE_SLA_MINUTES)
-                                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Response ≤ 60 Menit</span>
+                                        @if($pengajuan->created_at->diffInMinutes($pengajuan->started_at) <= $respondSla)
+                                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Response ≤ {{ $respondSla }} Menit</span>
                                         @else
-                                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">Response &gt; 60 Menit</span>
+                                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">Response &gt; {{ $respondSla }} Menit</span>
                                         @endif
                                     @elseif($pengajuan->created_at)
                                         <span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">Belum Direspon</span>

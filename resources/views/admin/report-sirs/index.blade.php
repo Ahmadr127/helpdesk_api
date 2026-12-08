@@ -31,6 +31,8 @@
         'defaultJenis' => $defaultJenis,
         'compactFilter' => true,
         'statusColumns' => true,
+        'respondSla' => $respondSla,
+        'showRespondSlaInput' => $showRespondSlaInput,
     ])
 </div>
 @endsection
