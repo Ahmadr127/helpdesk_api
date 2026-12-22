@@ -6,10 +6,14 @@ use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Requests\Api\ChangePasswordRequest;
 use App\Http\Requests\Api\UpdateProfileRequest;
 use App\Http\Resources\Api\UserResource;
-use Illuminate\Support\Facades\Hash;
+use App\Services\SsoPasswordService;
 
 class ProfileController extends BaseApiController
 {
+    public function __construct(protected SsoPasswordService $passwords)
+    {
+    }
+
     public function update(UpdateProfileRequest $request)
     {
         $user = $request->user();
@@ -27,10 +31,24 @@ class ProfileController extends BaseApiController
     public function changePassword(ChangePasswordRequest $request)
     {
         $user = $request->user();
-        if (! Hash::check($request->input('current_password'), $user->password)) {
-            return $this->error('Password lama tidak sesuai', 422, ['current_password' => ['Password lama tidak sesuai']]);
+
+        // Password diubah TERPUSAT di SSO (K2): jangan Hash::make lokal.
+        $result = $this->passwords->change(
+            $user,
+            (string) $request->input('current_password'),
+            (string) $request->input('new_password'),
+        );
+
+        if (! $result['ok']) {
+            $errors = $result['errors'] ?? null;
+
+            return $this->error(
+                $result['message'] ?? 'Gagal mengubah password.',
+                $result['code'] === 'invalid_current_password' || $result['code'] === 'validation_failed' ? 422 : 400,
+                $errors ?: null,
+            );
         }
-        $user->update(['password' => Hash::make($request->input('new_password'))]);
+
         return $this->success(null, 'Password berhasil diubah');
     }
 }
