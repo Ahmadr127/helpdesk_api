@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\MonitoringController;
 use App\Http\Controllers\Api\NotificationInboxController;
 use App\Http\Controllers\Api\V1\AdminPengajuanController;
 use App\Http\Controllers\Api\V1\PengajuanController as PengajuanApiController;
+use App\Http\Controllers\Api\SsoController;
 use App\Http\Middleware\Api\AdminApiMiddleware;
 use App\Http\Middleware\Api\AdministrasiUmumApiMiddleware;
 use App\Http\Middleware\Api\PengajuanAdminApiMiddleware;
@@ -35,6 +36,9 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('api.auth.login');
     Route::post('/register', [AuthController::class, 'register'])->name('api.auth.register');
 });
+
+// SSO API login (access_token SSO -> local Sanctum token)
+Route::post('/sso-login', [SsoController::class, 'loginViaToken'])->name('api.sso.login');
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {

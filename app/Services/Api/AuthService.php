@@ -60,18 +60,21 @@ class AuthService
 
     public function register(array $data): array
     {
+        // User yang pernah dihapus (soft delete) dipulihkan (restore) dan
+        // diperbarui, bukan ditolak validasi unique atau dibuat akun duplikat.
+        $trashed = User::findTrashedByIdentity(
+            $data['username'] ?? null,
+            $data['email'] ?? null,
+            $data['nik'] ?? null,
+        );
+
         // Auto-generate username if not provided
-        $username = $data['username'] ?? null;
-        if (empty($username) && ! empty($data['email'])) {
-            $base = explode('@', $data['email'])[0];
-            $base = preg_replace('/[^A-Za-z0-9._-]/', '', strtolower($base));
-            $username = $base;
-            $i = 1;
-            while (User::where('username', $username)->exists()) {
-                $username = $base.$i++;
-            }
+        $username = ! empty($data['username']) ? $data['username'] : null;
+        if ($username === null) {
+            $username = User::generateUsernameFromEmail((string) ($data['email'] ?? ''), $trashed?->id);
         }
-        $user = User::create([
+
+        $payload = [
             'name' => $data['name'],
             'username' => $username,
             'email' => $data['email'],
@@ -81,7 +84,15 @@ class AuthService
             'role' => $data['role'] ?? 'user',
             'department' => $data['department'] ?? null,
             'status' => 1,
-        ]);
+        ];
+
+        if ($trashed) {
+            $trashed->restore();
+            $trashed->update($payload);
+            $user = $trashed->fresh();
+        } else {
+            $user = User::create($payload);
+        }
 
         $token = $user->createToken('api-token')->plainTextToken;
 

@@ -30,7 +30,14 @@ use App\Http\Controllers\User\NotificationController as UserNotificationControll
 use App\Http\Controllers\User\TicketController;
 use App\Http\Controllers\User\UserController;
 use App\Http\Controllers\User\UserSettingsController;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -47,6 +54,189 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LogoutController::class, 'logout'])
     ->name('logout')
     ->middleware('auth');
+
+// SSO Routes (Browser SSO - Authorization Code Grant, lihat integration guide)
+Route::get('/auth/sso/redirect', function (Request $request) {
+    $state = Str::random(40);
+    $request->session()->put('sso_state', $state);
+    $query = http_build_query([
+        'client_id' => config('services.sso.client_id'),
+        'redirect_uri' => config('services.sso.redirect_uri'),
+        'response_type' => 'code',
+        'scope' => '',
+        'state' => $state,
+    ]);
+    return redirect(rtrim((string) config('services.sso.base_url'), '/') . '/oauth/authorize?' . $query);
+})->middleware('web')->name('auth.sso.redirect');
+
+$ssoCallback = function (Request $request) {
+    $expected = $request->session()->pull('sso_state');
+    if ($request->filled('state') && $expected) {
+        abort_unless(hash_equals($expected, (string) $request->state), 419, 'Invalid SSO state.');
+    }
+    $base = rtrim((string) config('services.sso.base_url'), '/');
+
+    // 1) Tukar code -> access_token (form-encoded)
+    $tokenResponse = Http::asForm()->acceptJson()->post($base . '/oauth/token', [
+        'grant_type' => 'authorization_code',
+        'client_id' => config('services.sso.client_id'),
+        'client_secret' => config('services.sso.client_secret'),
+        'redirect_uri' => config('services.sso.redirect_uri'),
+        'code' => (string) $request->query('code'),
+    ]);
+    if (! $tokenResponse->successful()) {
+        return redirect()->route('login')->withErrors(['email' => 'SSO token exchange gagal.']);
+    }
+    $accessToken = $tokenResponse->json('access_token');
+
+    // 2) Ambil profil user dari SSO
+    $userResponse = Http::withToken($accessToken)->acceptJson()->get($base . '/api/user');
+    if (! $userResponse->successful()) {
+        return redirect()->route('login')->withErrors(['email' => 'Gagal mengambil data user SSO.']);
+    }
+    $ssoUser = $userResponse->json('data', $userResponse->json());
+
+    $ssoId = ! empty($ssoUser['id']) ? (int) $ssoUser['id'] : null;
+    $nik = ! empty($ssoUser['nik']) ? trim((string) $ssoUser['nik']) : null;
+    $username = ! empty($ssoUser['username']) ? trim((string) $ssoUser['username']) : null;
+    $email = ! empty($ssoUser['email']) ? trim((string) $ssoUser['email']) : null;
+
+    if (! $ssoId && ! $nik && ! $email && ! $username) {
+        return redirect()->route('login')->withErrors(['email' => 'Data SSO tidak lengkap (identitas kosong).']);
+    }
+
+    // 3) Cocokkan user lokal: sso_id -> nik -> email -> username (termasuk soft-deleted).
+    //    Fallback identitas hanya untuk baris belum tertaut / sso_id sama agar
+    //    tidak membajak akun lokal milik user SSO lain.
+    $localUser = $ssoId ? User::withTrashed()->where('sso_id', $ssoId)->first() : null;
+    if (! $localUser) {
+        $matchUnlinked = fn (string $column, ?string $value) => ($value !== null && $value !== '')
+            ? User::withTrashed()
+                ->where($column, $value)
+                ->where(fn ($q) => $q->whereNull('sso_id')->when($ssoId, fn ($q2) => $q2->orWhere('sso_id', $ssoId)))
+                ->first()
+            : null;
+        $localUser = $matchUnlinked('nik', $nik) ?? $matchUnlinked('email', $email) ?? $matchUnlinked('username', $username);
+    }
+
+    // Akun nonaktif tidak boleh login lewat SSO (konsisten dengan login lokal).
+    if ($localUser && (int) $localUser->status === 0) {
+        return redirect()->route('login')->withErrors(['email' => 'Akun anda telah dinonaktifkan. Silahkan hubungi administrator.']);
+    }
+
+    // 4) Upsert + simpan password hash SSO (source of truth). Role TIDAK diambil
+    //    dari SSO: user lama mempertahankan role lokal, user baru dapat default lokal.
+    $attributes = [
+        'sso_id' => $ssoId ?: $localUser?->sso_id,
+        'sso_sync_version' => $ssoUser['sync_version'] ?? $localUser?->sso_sync_version,
+        'sso_synced_at' => now(),
+        'nik' => $nik ?? $localUser?->nik,
+        'name' => ! empty($ssoUser['name']) ? trim((string) $ssoUser['name']) : ($localUser?->name ?? $nik ?? $username ?? ('sso_' . ($ssoId ?: 'user'))),
+        'username' => $username ?: ($localUser?->username ?? $nik ?? ('sso_' . $ssoId)),
+        'email' => $email ?: ($localUser?->email ?? (Str::slug($nik ?? $username ?? ('sso-' . $ssoId)) . '@sso.local')),
+    ];
+
+    if (is_string($ssoUser['password'] ?? null) && $ssoUser['password'] !== '') {
+        $attributes['password'] = $ssoUser['password']; // hash dari SSO
+    }
+
+    $valueOwner = function (string $column, ?string $value, ?int $ignoreId = null) {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        return User::withTrashed()
+            ->where($column, $value)
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->first();
+    };
+    $uniqueValue = function (string $column, string $desired, ?int $ignoreId = null) use ($valueOwner, $attributes): string {
+        $ssoKey = (int) ($attributes['sso_id'] ?? 0);
+
+        if ($column === 'email') {
+            $localPart = Str::before($desired, '@') ?: 'user';
+            $domain = Str::contains($desired, '@') ? (Str::after($desired, '@') ?: 'sso.local') : 'sso.local';
+            $candidate = $localPart . '_sso_' . $ssoKey . '@' . $domain;
+            $i = 1;
+            while ($valueOwner('email', $candidate, $ignoreId)) {
+                $candidate = $localPart . '_sso_' . $ssoKey . '_' . $i++ . '@' . $domain;
+            }
+
+            return $candidate;
+        }
+
+        $base = $desired !== '' ? $desired : 'sso';
+        $candidate = $base . '_sso_' . $ssoKey;
+        $i = 1;
+        while ($valueOwner('username', $candidate, $ignoreId)) {
+            $candidate = $base . '_sso_' . $ssoKey . '_' . $i++;
+        }
+
+        return $candidate;
+    };
+
+    if ($localUser) {
+        // Guard unique: jangan menimpa username/email milik user lokal lain.
+        if ($valueOwner('username', $attributes['username'], $localUser->id)) {
+            $fallback = (string) $localUser->username;
+            if ($fallback === '' || $valueOwner('username', $fallback, $localUser->id)) {
+                $fallback = $uniqueValue('username', (string) $attributes['username'], $localUser->id);
+            }
+            Log::warning('SSO login: username bentrok dengan user lokal lain, memakai fallback', [
+                'local_id' => $localUser->id,
+                'username' => $attributes['username'],
+            ]);
+            $attributes['username'] = $fallback;
+        }
+
+        if ($valueOwner('email', $attributes['email'], $localUser->id)) {
+            $fallback = (string) $localUser->email;
+            if ($fallback === '' || filter_var($fallback, FILTER_VALIDATE_EMAIL) === false || $valueOwner('email', $fallback, $localUser->id)) {
+                $fallback = $uniqueValue('email', (string) $attributes['email'], $localUser->id);
+            }
+            Log::warning('SSO login: email bentrok dengan user lokal lain, memakai fallback', [
+                'local_id' => $localUser->id,
+                'email' => $attributes['email'],
+            ]);
+            $attributes['email'] = $fallback;
+        }
+
+        if (empty($localUser->email_verified_at)) {
+            $attributes['email_verified_at'] = now();
+        }
+
+        if ($localUser->trashed()) {
+            $localUser->restore();
+        }
+        $localUser->fill($attributes)->save();
+    } else {
+        if (! $ssoId) {
+            return redirect()->route('login')->withErrors(['email' => 'Data SSO tidak lengkap (ID kosong).']);
+        }
+
+        if ($valueOwner('username', $attributes['username'])) {
+            $attributes['username'] = $uniqueValue('username', (string) $attributes['username']);
+        }
+        if ($valueOwner('email', $attributes['email'])) {
+            $attributes['email'] = $uniqueValue('email', (string) $attributes['email']);
+        }
+
+        $configuredRole = strtolower(trim((string) config('services.sso.default_role', 'user')));
+        $attributes['email_verified_at'] = now();
+        $attributes['password'] = $attributes['password'] ?? bcrypt(Str::random(32));
+        $attributes['role'] = ($configuredRole !== '' && DB::table('roles')->where('slug', $configuredRole)->exists()) ? $configuredRole : 'user';
+        $attributes['status'] = 1;
+        $localUser = User::create($attributes);
+    }
+
+    Auth::login($localUser, true);
+    $request->session()->regenerate();
+
+    return redirect()->intended('/dashboard');
+};
+
+Route::get('/auth/sso/callback', $ssoCallback)->middleware('web')->name('auth.sso.callback');
+Route::get('/auth/sso-callback', $ssoCallback)->middleware('web');
 
 // Middleware auth group untuk semua user yang sudah login
 Route::middleware(['auth'])->group(function () {

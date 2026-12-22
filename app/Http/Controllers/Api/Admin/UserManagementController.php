@@ -37,7 +37,11 @@ class UserManagementController extends BaseApiController
     {
         $user = $this->userService->create($request->validated());
 
-        return $this->success(new UserResource($user), 'User berhasil dibuat', 201);
+        $message = $this->userService->wasRestored()
+            ? 'User yang sebelumnya dihapus telah dipulihkan dan diperbarui!'
+            : 'User berhasil dibuat';
+
+        return $this->success(new UserResource($user), $message, 201);
     }
 
     public function show(User $user)

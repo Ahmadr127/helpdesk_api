@@ -112,9 +112,18 @@
                                 </span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
+                                @php
+                                    $deptKey = strtolower(trim((string) $user->department));
+                                    $deptName = $departmentNames[$deptKey]
+                                        ?? ($user->department_id ? $departments->firstWhere('id', $user->department_id)?->name : null)
+                                        ?? $user->department;
+                                    if ($deptName === null || $deptName === '') {
+                                        $deptName = '-';
+                                    }
+                                @endphp
                                 <span
                                     class="px-3 py-1 text-xs rounded-full bg-gray-100 text-gray-800 border border-gray-200">
-                                    {{ ucfirst($user->department) }}
+                                    {{ $deptName }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">

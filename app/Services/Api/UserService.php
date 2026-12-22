@@ -7,6 +7,16 @@ use Illuminate\Support\Facades\Hash;
 
 class UserService
 {
+    /**
+     * Apakah create() terakhir memulihkan user yang sebelumnya soft-deleted.
+     */
+    protected bool $lastCreateRestored = false;
+
+    public function wasRestored(): bool
+    {
+        return $this->lastCreateRestored;
+    }
+
     public function list(array $filters = [], int $perPage = 15)
     {
         $query = User::query();
@@ -58,9 +68,17 @@ class UserService
 
     public function create(array $data): User
     {
-        return User::create([
+        // User ter-soft-delete dengan username/email/nik sama dipulihkan
+        // (restore) dan diperbarui: ID, riwayat, dan sso_id tetap.
+        $trashed = User::findTrashedByIdentity(
+            $data['username'] ?? null,
+            $data['email'] ?? null,
+            $data['nik'] ?? null,
+        );
+
+        $payload = [
             'name' => $data['name'],
-            'username' => $this->resolveUsername($data['email'], $data['username'] ?? null),
+            'username' => $this->resolveUsername($data['email'], $data['username'] ?? null, $trashed?->id),
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'role' => $data['role'],
@@ -68,7 +86,19 @@ class UserService
             'status' => (int) $data['status'],
             'phone' => $data['phone'],
             'position' => $data['position'] ?? null,
-        ]);
+        ];
+
+        if ($trashed) {
+            $trashed->restore();
+            $trashed->update($payload);
+            $this->lastCreateRestored = true;
+
+            return $trashed->fresh();
+        }
+
+        $this->lastCreateRestored = false;
+
+        return User::create($payload);
     }
 
     public function update(User $user, array $data): User
@@ -127,13 +157,7 @@ class UserService
         if (! empty($wanted)) {
             return $wanted;
         }
-        $base = preg_replace('/[^A-Za-z0-9._-]/', '', strtolower(explode('@', $email)[0]));
-        $username = $base;
-        $i = 1;
-        while (User::where('username', $username)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
-            $username = $base.$i++;
-        }
 
-        return $username;
+        return User::generateUsernameFromEmail($email, $ignoreId);
     }
 }

@@ -147,6 +147,20 @@ User buka `tickets/{id}/show` atau `order-perbaikan/{id}/show` lihat `follow_up`
 - `GET /api/administrasi-umum/order-perbaikan/*`, `PUT /api/administrasi-umum/order-perbaikan/{id}/status`, `POST /.../confirm|reject|start` (Administrasi)
 - `GET /api/health`
 
+### 3.6 SSO (Main SSO)
+- `POST /api/sso-login` (guest) body `{"access_token":"<token SSO>"}` → verifikasi `GET {SSO_BASE_URL}/api/user`,
+  cocokkan lokal `sso_id → nik → email → username` (fallback hanya untuk baris `sso_id NULL`/sama, `withTrashed`),
+  lalu keluarkan token Sanctum lokal dengan bentuk respons sama seperti `POST /api/auth/login`:
+  `{success, message, data:{user, token, token_type}}` (key tetap `token`).
+- Role TIDAK diambil dari SSO: user lama mempertahankan role lokal, user baru mendapat `SSO_DEFAULT_ROLE`
+  (fallback `user`). User nonaktif (`status=0`) ditolak 403. NIK nullable; login tetap jalan bila `nik`
+  kosong dan identitas lain cocok.
+- Login browser: `GET /auth/sso/redirect` → SSO → `GET /auth/sso/callback` (atau `/auth/sso-callback`),
+  `Auth::login(..., remember: true)` lalu redirect `/dashboard`.
+- Sinkronisasi dua arah: `php artisan sso:sync` (scheduler tiap menit, no-op bila `SSO_SYNC_ENABLED=false`).
+  Push tanpa `role`/`password`, `nik` dikirim nullable; konflik di-defer dari pull (K5); item gagal di-retry
+  per-ID dengan backoff; baris dengan username/name kosong atau email tidak valid dilewati (`dilewati`).
+
 ---
 
 ## 4. Cara Pakai

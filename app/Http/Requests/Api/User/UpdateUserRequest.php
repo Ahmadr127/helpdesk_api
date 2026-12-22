@@ -14,6 +14,9 @@ class UpdateUserRequest extends FormRequest
 
     public function rules(): array
     {
+        // Hanya abaikan baris user yang sedang diedit. Identitas milik user
+        // soft-deleted tetap dianggap terpakai agar update tidak membajak akun
+        // yang suatu saat dapat dipulihkan (cegah bentrok).
         $userId = $this->route('user')?->id ?? $this->route('id');
 
         return [

@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -11,7 +12,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -27,10 +28,16 @@ class User extends Authenticatable
         'role',
         'status',
         'password',
+        'email_verified_at',
         'department',
         'department_id',
         'fcm_token',
         'fcm_token_updated_at',
+        // SSO
+        'nik',
+        'sso_id',
+        'sso_sync_version',
+        'sso_synced_at',
     ];
 
     /**
@@ -53,6 +60,8 @@ class User extends Authenticatable
         'password' => 'hashed',
         'status' => 'integer',
         'fcm_token_updated_at' => 'datetime',
+        'sso_sync_version' => 'integer',
+        'sso_synced_at' => 'datetime',
     ];
 
     public function notificationSetting()
@@ -237,5 +246,48 @@ class User extends Authenticatable
     public function getUsernameAttributeForLogin(): string
     {
         return $this->username ?? $this->email;
+    }
+
+    /**
+     * Cari user ter-soft-delete yang identitasnya cocok untuk dipulihkan
+     * (pola guide SSO §8): username -> email -> nik.
+     */
+    public static function findTrashedByIdentity(?string $username = null, ?string $email = null, ?string $nik = null): ?self
+    {
+        foreach (['username' => $username, 'email' => $email, 'nik' => $nik] as $column => $value) {
+            $value = trim((string) $value);
+
+            if ($value === '') {
+                continue;
+            }
+
+            $trashed = static::onlyTrashed()->where($column, $value)->first();
+
+            if ($trashed) {
+                return $trashed;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Generate username unik dari email. Baris soft-deleted ikut dihitung agar
+     * tidak melanggar unique constraint (guide SSO §8 / K12).
+     */
+    public static function generateUsernameFromEmail(string $email, ?int $ignoreId = null): string
+    {
+        $base = preg_replace('/[^A-Za-z0-9._-]/', '', strtolower(explode('@', $email)[0]));
+        $username = $base;
+        $i = 1;
+
+        while (static::withTrashed()
+            ->where('username', $username)
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $username = $base.$i++;
+        }
+
+        return $username;
     }
 }

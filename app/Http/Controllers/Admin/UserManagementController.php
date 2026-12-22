@@ -30,7 +30,14 @@ class UserManagementController extends Controller
         $departments = Department::where('status', 1)->orderBy('name')->get();
         $positions = Position::where('status', 1)->orderBy('name')->get();
 
-        return view('admin.users_management.index', compact('users', 'roles', 'departments', 'positions'));
+        // users.department bisa berisi code (mis. UNIT031) atau nama department;
+        // petakan keduanya ke nama resmi untuk ditampilkan di tabel.
+        $departmentNames = $departments->mapWithKeys(fn (Department $dept) => [
+            strtolower($dept->code) => $dept->name,
+            strtolower($dept->name) => $dept->name,
+        ])->all();
+
+        return view('admin.users_management.index', compact('users', 'roles', 'departments', 'positions', 'departmentNames'));
     }
 
     public function create()
@@ -47,8 +54,12 @@ class UserManagementController extends Controller
     {
         $this->userService->create($request->validated());
 
+        $message = $this->userService->wasRestored()
+            ? 'User yang sebelumnya dihapus telah dipulihkan dan diperbarui!'
+            : 'User created successfully.';
+
         return redirect()->route('admin.users.index')
-            ->with('success', 'User created successfully.');
+            ->with('success', $message);
     }
 
     public function edit(User $user)

@@ -154,10 +154,10 @@ class MasterDataAndUserApiTest extends TestCase
         ]);
         $upd->assertStatus(200)->assertJsonPath('data.status', false);
 
-        // delete
+        // delete (soft delete — user masuk tombstone sinkronisasi SSO)
         $del = $this->withHeaders($h)->deleteJson("/api/admin/users/{$id}");
         $del->assertStatus(200);
-        $this->assertDatabaseMissing('users', ['id' => $id]);
+        $this->assertSoftDeleted('users', ['id' => $id]);
     }
 
     public function test_user_cannot_manage_users()

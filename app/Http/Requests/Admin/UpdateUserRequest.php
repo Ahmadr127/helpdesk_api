@@ -15,13 +15,9 @@ class UpdateUserRequest extends FormRequest
 
     public function rules(): array
     {
-        \Log::info('UPDATE USER POSITION DEBUG', [
-            'user_id' => $this->route('user')?->id,
-            'raw_position' => $this->input('position'),
-            'all_position_values' => $this->all()['position'] ?? null,
-            'all_input' => $this->all(),
-        ]);
-
+        // Cukup abaikan baris user yang sedang diedit. Identitas milik user
+        // soft-deleted sengaja tetap dianggap terpakai agar update tidak
+        // membajak akun yang suatu saat dapat dipulihkan (cegah bentrok).
         $userId = $this->route('user')?->id ?? $this->route('id');
 
         $rules = [

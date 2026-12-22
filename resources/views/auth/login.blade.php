@@ -192,7 +192,16 @@
                     Masuk
                 </button>
 
-                
+                <div style="display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:#94a3b8;font-size:13px;">
+                    <span style="flex:1;height:1px;background:#e2e8f0;"></span>
+                    <span>atau masuk dengan</span>
+                    <span style="flex:1;height:1px;background:#e2e8f0;"></span>
+                </div>
+                <a href="{{ route('auth.sso.redirect') }}" class="login-btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#fff;color:#0f766e;border:1px solid #0f766e;">
+                    <i class="ri-shield-keyhole-line"></i>
+                    Login via SSO
+                </a>
+
             </form>
         </div>
     </div>

@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'sso' => [
+        'base_url' => env('SSO_BASE_URL', 'http://127.0.0.1:8000'),
+        'client_id' => env('SSO_CLIENT_ID'),
+        'client_secret' => env('SSO_CLIENT_SECRET'),
+        'redirect_uri' => env('SSO_REDIRECT_URI'),
+        'sync_enabled' => env('SSO_SYNC_ENABLED', false),
+        'default_role' => env('SSO_DEFAULT_ROLE', 'user'),
+    ],
+
 ];

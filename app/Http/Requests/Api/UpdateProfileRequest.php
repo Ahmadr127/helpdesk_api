@@ -14,6 +14,8 @@ class UpdateProfileRequest extends FormRequest
 
     public function rules(): array
     {
+        // Hanya abaikan baris user sendiri; email milik user soft-deleted tetap
+        // dianggap terpakai agar tidak bentrok saat akun lama dipulihkan.
         $userId = $this->user()->id;
         return [
             'name' => 'required|string|max:255',
