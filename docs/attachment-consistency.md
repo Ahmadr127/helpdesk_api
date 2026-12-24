@@ -61,10 +61,16 @@ Semuanya memakai `components.conversation-history` + data dari
 
 | Form | Field name | Rules |
 |---|---|---|
-| Buat/ubah pengajuan (user & admin myorder) | `photos[]` (user) / `foto` (admin myorder) | `array`, `file|max:2048|image`, max 3 by service |
-| Balasan chat (user & admin) | `photo` | `nullable|image|max:5120` |
-| Konfirmasi selesai user | `photo` | `nullable|image|max:5120` |
-| Admin catat status order (order-perbaikan admin) | `lampiran` | `nullable|file|max:5120` (.jpg/.jpeg/.png pattern di view) |
+| Buat/ubah pengajuan (user & admin myorder) | `photos[]` (user) / `foto` (admin myorder) | `PengajuanLampiran::photosRules()` / `PengajuanLampiran::fileRule()`, max 3 by service |
+| Balasan chat (user & admin) | `photo` | `PengajuanLampiran::fileRule()` |
+| Konfirmasi selesai user | `photo` | `PengajuanLampiran::fileRule()` |
+| Admin catat status order (order-perbaikan admin) | `lampiran` | `PengajuanLampiran::fileRule()` |
+
+Semua aturan berasal dari `PengajuanLampiran::ALLOWED_EXTENSIONS` (foto
+`jpg/jpeg/png/gif/webp` + dokumen `pdf/xls/xlsx`) dan `MAX_SIZE_KB` (5MB).
+Tampilan dokumen non-gambar (PDF/Excel) memakai
+`components.lampiran-document-card`; gambar tetap `<img>` lewat
+`components.lampiran-preview`.
 
 Jika nilai validasi tidak cocok pada kedua sisi (user vs admin), perbaiki di
 **service** (`PengajuanAttachmentService::store` — max 3 file & error dinamis).

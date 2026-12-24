@@ -11,11 +11,17 @@ function previewImage(input) {
     const noPhotoText = document.getElementById('no-photo-text');
 
     if (input.files && input.files[0]) {
-        // PDF tidak punya preview gambar: cukup tampilkan nama file.
-        if (input.files[0].type === 'application/pdf') {
+        // PDF/Excel tidak punya preview gambar: cukup tampilkan nama file.
+        const file = input.files[0];
+        const isDoc = file.type === 'application/pdf'
+            || file.type.includes('spreadsheet')
+            || file.type.includes('ms-excel')
+            || /\.(xls|xlsx)$/i.test(file.name || '');
+        if (isDoc) {
+            const label = /\.(xls|xlsx)$/i.test(file.name || '') ? 'Excel' : 'PDF';
             previewImage.classList.add('hidden');
             noPhotoText.classList.remove('hidden');
-            noPhotoText.textContent = 'PDF: ' + input.files[0].name;
+            noPhotoText.textContent = label + ': ' + file.name;
             return;
         }
 
@@ -189,21 +195,13 @@ function previewImage(input) {
                             <div class="bg-white rounded-lg overflow-hidden">
                     @php $initialLampiran = \App\Support\Conversation::initialLampirans($orderPerbaikan)->first(); @endphp
                                 <div id="preview-container" class="flex items-center justify-center h-48">
-                                    @if($initialLampiran && $initialLampiran->isPdf())
-                                        <a href="{{ $initialLampiran->url }}" target="_blank" title="{{ $initialLampiran->display_name }}"
-                                            class="inline-flex max-w-full items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-red-700 hover:bg-red-100">
-                                            <svg class="h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
-                                            </svg>
-                                            <span class="min-w-0 truncate text-sm font-medium">{{ \Illuminate\Support\Str::limit($initialLampiran->display_name, 20) }}</span>
-                                        </a>
+                                    @if($initialLampiran && $initialLampiran->isDocument())
+                                        @include('components.lampiran-document-card', ['lampiran' => $initialLampiran, 'size' => 'md'])
                                     @endif
                                     <img id="preview-image"
-                                        src="{{ $initialLampiran && ! $initialLampiran->isPdf() ? Storage::url($initialLampiran->path) : '' }}"
+                                        src="{{ $initialLampiran && ! $initialLampiran->isDocument() ? Storage::url($initialLampiran->path) : '' }}"
                                         alt="Preview Photo"
-                                        class="w-full h-48 object-contain {{ $initialLampiran && ! $initialLampiran->isPdf() ? '' : 'hidden' }}">
+                                        class="w-full h-48 object-contain {{ $initialLampiran && ! $initialLampiran->isDocument() ? '' : 'hidden' }}">
                                     <p id="no-photo-text" class="text-sm text-gray-500 {{ $initialLampiran ? 'hidden' : '' }}">
                                         Tidak ada foto
                                     </p>
@@ -225,10 +223,11 @@ function previewImage(input) {
                                     <div class="flex text-sm text-gray-600 justify-center">
                                         <label for="foto"
                                             class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
-                                            <span>Upload foto</span>                                            <input id="foto" name="foto" type="file" class="sr-only" accept="image/*,.pdf,application/pdf" onchange="previewImage(this)">
+                                            <span>Upload foto / dokumen</span>
+                                            <input id="foto" name="foto" type="file" class="sr-only" accept="image/*,.pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="previewImage(this)">
                                         </label>
                                     </div>
-                                    <p class="text-xs text-gray-500">PNG, JPG, GIF, atau PDF maks 5MB</p>
+                                    <p class="text-xs text-gray-500">PNG, JPG, GIF, PDF, atau Excel (XLS/XLSX) maks 5MB</p>
                                 </div>
                             </div>
                         </div>
@@ -268,8 +267,12 @@ document.addEventListener('DOMContentLoaded', function() {
         preventDefaults(e);
         const dt = e.dataTransfer;
         const file = dt.files[0];
+        const isDoc = file && (file.type === 'application/pdf'
+            || file.type.includes('spreadsheet')
+            || file.type.includes('ms-excel')
+            || /\.(xls|xlsx)$/i.test(file.name || ''));
 
-        if (file && file.type.startsWith('image/')) {
+        if (file && (file.type.startsWith('image/') || isDoc)) {
             const input = document.getElementById('foto');
             input.files = dt.files;
             previewImage(input);
@@ -328,7 +331,8 @@ document.addEventListener('DOMContentLoaded', function() {
     if(editForm && editFoto){
         editForm.addEventListener('submit', function(e){
             const f=editFoto.files && editFoto.files[0];
-            if(!f || f.type==='application/pdf' || f.size <= 1536*1024) return;
+            const isDoc=f && (f.type==='application/pdf'||f.type.includes('spreadsheet')||f.type.includes('ms-excel')||/\.(xls|xlsx)$/i.test(f.name||''));
+            if(!f || isDoc || f.size <= 1536*1024) return;
             e.preventDefault();
             const btn=editForm.querySelector('button[type="submit"]');
             const origText=btn?btn.textContent:'';

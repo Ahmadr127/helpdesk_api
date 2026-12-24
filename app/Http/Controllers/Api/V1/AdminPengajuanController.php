@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Resources\Api\PengajuanResource;
 use App\Models\Pengajuan;
+use App\Models\PengajuanLampiran;
 use App\Models\User;
 use App\Services\Pengajuan\PengajuanNotificationService;
 use App\Services\Pengajuan\PengajuanPenugasanService;
@@ -153,12 +154,15 @@ class AdminPengajuanController extends BaseApiController
     /** Aturan validasi lampiran yang dipakai semua endpoint tulis. */
     protected function attachmentRules(): array
     {
+        $file = PengajuanLampiran::fileRule();
+
         return [
-            'photo' => 'nullable|image|max:5120',
-            'photos' => 'nullable|array|max:3',
-            'photos.*' => 'image|max:5120',
-            'lampirans' => 'nullable|array|max:3',
-            'lampirans.*' => 'image|max:5120',
+            'photo' => array_merge(['nullable'], $file),
+            'photos' => ['nullable', 'array', 'max:'.PengajuanLampiran::MAX_FILES],
+            'photos.*' => $file,
+            'lampirans' => ['nullable', 'array', 'max:'.PengajuanLampiran::MAX_FILES],
+            'lampirans.*' => $file,
+            'lampiran' => array_merge(['nullable'], $file),
         ];
     }
 
@@ -185,7 +189,7 @@ class AdminPengajuanController extends BaseApiController
     public function index(Request $request)
     {
         $query = $this->baseQuery($request)->with([
-            'kategori.jenisList', 'pemohon', 'department', 'lokasi', 'building', 'penugasan.user',
+            'kategori.jenisList', 'pemohon', 'department', 'lokasi', 'building', 'penugasan.user', 'lampirans',
         ]);
 
         // Status bisa datang dari query string atau dari default route (open/in-progress/...).

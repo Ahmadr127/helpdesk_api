@@ -149,7 +149,7 @@
     {{-- Foto & Departemen --}}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-        {{-- Kolom Kiri: Lampiran (foto / PDF) --}}
+        {{-- Kolom Kiri: Lampiran (foto / PDF / Excel) --}}
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">
                 Foto / Dokumen (opsional, maks. 3 file)
@@ -161,18 +161,18 @@
                         d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
 
-                <span class="text-sm text-gray-700">Pilih Foto / PDF</span>
+                <span class="text-sm text-gray-700">Pilih Foto / PDF / Excel</span>
 
                 <input type="file"
                     name="photos[]"
                     id="pengajuan-photos"
-                    accept="image/*,.pdf,application/pdf"
+                    accept="image/*,.pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                     multiple
                     class="hidden">
             </label>
 
             <p id="pengajuan-photos-info" class="mt-2 text-xs text-gray-500">
-                JPG, PNG, GIF, atau PDF. Maksimal 3 file, 5MB per file.
+                JPG, PNG, GIF, PDF, atau Excel (XLS/XLSX). Maksimal 3 file, 5MB per file.
             </p>
 
             @error('photos')
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var info = document.getElementById('pengajuan-photos-info');
     if (!input || !info) return;
 
-    var defaultInfo = 'JPG, PNG, GIF, atau PDF. Maksimal 3 file, 5MB per file.';
+    var defaultInfo = 'JPG, PNG, GIF, PDF, atau Excel (XLS/XLSX). Maksimal 3 file, 5MB per file.';
 
     input.addEventListener('change', function () {
         var files = Array.prototype.slice.call(this.files || []);

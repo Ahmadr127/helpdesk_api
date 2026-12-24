@@ -12,13 +12,16 @@ class PengajuanLampiran extends Model
      * Tipe file yang boleh diunggah pada form pengajuan (web).
      * Dipakai bersama oleh validasi controller dan teks di form.
      */
-    public const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'];
+    public const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'xls', 'xlsx'];
+
+    /** Ekstensi lampiran dokumen (bukan gambar): ditampilkan sebagai kartu tautan. */
+    public const DOCUMENT_EXTENSIONS = ['pdf', 'xls', 'xlsx'];
 
     public const MAX_FILES = 3;
 
     public const MAX_SIZE_KB = 5120;
 
-    /** Aturan validasi satu file lampiran pengajuan (foto atau PDF). */
+    /** Aturan validasi satu file lampiran pengajuan (foto atau dokumen PDF/Excel). */
     public static function fileRule(): array
     {
         return ['file', 'mimes:'.implode(',', self::ALLOWED_EXTENSIONS), 'max:'.self::MAX_SIZE_KB];
@@ -96,6 +99,40 @@ class PengajuanLampiran extends Model
     {
         return $this->extension() === 'pdf'
             || strtolower((string) $this->mime) === 'application/pdf';
+    }
+
+    /** Lampiran spreadsheet Excel (.xls/.xlsx) — ditampilkan sebagai kartu tautan. */
+    public function isSpreadsheet(): bool
+    {
+        return in_array($this->extension(), ['xls', 'xlsx'], true)
+            || in_array(strtolower((string) $this->mime), [
+                'application/vnd.ms-excel',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/msexcel',
+            ], true);
+    }
+
+    /**
+     * Lampiran dokumen non-gambar (PDF/Excel) — ditampilkan sebagai kartu
+     * tautan berikon dokumen, bukan thumbnail <img>.
+     */
+    public function isDocument(): bool
+    {
+        return $this->isPdf() || $this->isSpreadsheet();
+    }
+
+    /** Label jenis lampiran untuk teks UI: 'PDF' | 'Excel' | 'Gambar'. */
+    public function typeLabel(): string
+    {
+        if ($this->isSpreadsheet()) {
+            return 'Excel';
+        }
+
+        if ($this->isPdf()) {
+            return 'PDF';
+        }
+
+        return 'Gambar';
     }
 
     public function getUrlAttribute(): ?string

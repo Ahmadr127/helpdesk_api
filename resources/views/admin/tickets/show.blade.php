@@ -88,16 +88,8 @@
                             <div
                                 class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-32 flex items-center justify-center">
                                 @php $initialLampiran = \App\Support\Conversation::initialLampirans($ticket)->first(); @endphp
-                                @if($initialLampiran && $initialLampiran->isPdf())
-                                <a href="{{ $initialLampiran->url }}" target="_blank" title="{{ $initialLampiran->display_name }}"
-                                    class="inline-flex max-w-full items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-red-700 hover:bg-red-100">
-                                    <svg class="h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                            d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
-                                    </svg>
-                                    <span class="min-w-0 truncate text-xs font-medium">{{ \Illuminate\Support\Str::limit($initialLampiran->display_name, 20) }}</span>
-                                </a>
+                                @if($initialLampiran && $initialLampiran->isDocument())
+                                    @include('components.lampiran-document-card', ['lampiran' => $initialLampiran, 'size' => 'sm'])
                                 @elseif($initialLampiran)
                                 <a href="{{ asset('storage/' . $initialLampiran->path) }}" target="_blank" title="Klik untuk perbesar"
                                     onclick="openTicketPhoto(event, '{{ asset('storage/' . $initialLampiran->path) }}')"
@@ -373,10 +365,10 @@
                     <!-- Image Upload (1/3) -->
                     <div class="lg:col-span-1">
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Lampirkan Foto / PDF <span class="text-gray-400 font-normal">(opsional)</span>
+                            Lampirkan Foto / PDF / Excel <span class="text-gray-400 font-normal">(opsional)</span>
                         </label>
                         <label for="photo-upload" class="block border border-dashed border-gray-300 rounded-lg p-3 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/50 transition-colors min-h-[7rem] flex flex-col items-center justify-center">
-                            <input type="file" name="photo" accept="image/*,.pdf,application/pdf" class="sr-only" id="photo-upload"
+                            <input type="file" name="photo" accept="image/*,.pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" id="photo-upload"
                                 onchange="handleImagePreview(this)">
                             <div id="upload-placeholder" class="flex flex-col items-center justify-center">
                                 <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor"
@@ -385,8 +377,8 @@
                                         d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
                                     </path>
                                 </svg>
-                                <span class="mt-1 text-sm font-medium text-blue-600 hover:text-blue-700">Unggah Foto / PDF</span>
-                                <span class="mt-0.5 text-[11px] text-gray-500">Maks 5MB · JPG/PNG/GIF/PDF · <span id="photo-name">Belum ada file</span></span>
+                                <span class="mt-1 text-sm font-medium text-blue-600 hover:text-blue-700">Unggah Foto / PDF / Excel</span>
+                                <span class="mt-0.5 text-[11px] text-gray-500">Maks 5MB · JPG/PNG/GIF/PDF/XLS/XLSX · <span id="photo-name">Belum ada file</span></span>
                             </div>
                             <div id="image-preview" class="hidden">
                                 <img src="" alt="Preview" class="max-h-28 mx-auto rounded" id="preview-image">
@@ -475,8 +467,8 @@ function handleImagePreview(input) {
         preview.classList.remove('hidden');
         placeholder.classList.add('hidden');
 
-        // PDF tidak bisa dipreview sebagai <img>: cukup tampilkan nama filenya.
-        if (file.type === 'application/pdf') {
+        // PDF/Excel tidak bisa dipreview sebagai <img>: cukup tampilkan nama filenya.
+        if (file.type === 'application/pdf' || file.type.includes('spreadsheet') || file.type.includes('ms-excel') || /\.(xls|xlsx)$/i.test(file.name)) {
             previewImg.removeAttribute('src');
             previewImg.classList.add('hidden');
             return;

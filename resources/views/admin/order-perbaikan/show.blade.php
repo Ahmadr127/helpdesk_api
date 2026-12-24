@@ -147,16 +147,8 @@
                         <div class="flex flex-wrap gap-2">
                             @foreach($initialLampirans as $lampiran)
                                 @if($lampiran->path)
-                                    @if($lampiran->isPdf())
-                                        <a href="{{ $lampiran->url }}" target="_blank" title="{{ $lampiran->display_name }}"
-                                            class="inline-flex max-w-[14rem] items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-red-700 hover:bg-red-100">
-                                            <svg class="h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
-                                            </svg>
-                                            <span class="min-w-0 truncate text-[11px] font-medium">{{ \Illuminate\Support\Str::limit($lampiran->display_name, 20) }}</span>
-                                        </a>
+                                    @if($lampiran->isDocument())
+                                        @include('components.lampiran-document-card', ['lampiran' => $lampiran, 'size' => 'md'])
                                     @else
                                         <a href="{{ Storage::url($lampiran->path) }}" target="_blank" class="inline-block">
                                             <img src="{{ Storage::url($lampiran->path) }}" alt="Lampiran Order {{ $loop->iteration }}"
@@ -175,16 +167,8 @@
                         <div class="flex flex-wrap gap-2">
                             @foreach($historiLampirans as $lamp)
                                 @if($lamp->path)
-                                    @if($lamp->isPdf())
-                                        <a href="{{ $lamp->url }}" target="_blank" title="{{ $lamp->display_name }}"
-                                            class="inline-flex max-w-[14rem] items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-red-700 hover:bg-red-100">
-                                            <svg class="h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
-                                            </svg>
-                                            <span class="min-w-0 truncate text-[11px] font-medium">{{ \Illuminate\Support\Str::limit($lamp->display_name, 20) }}</span>
-                                        </a>
+                                    @if($lamp->isDocument())
+                                        @include('components.lampiran-document-card', ['lampiran' => $lamp, 'size' => 'md'])
                                     @else
                                         <a href="{{ Storage::url($lamp->path) }}" target="_blank" class="inline-block">
                                             <img src="{{ Storage::url($lamp->path) }}" alt="Lampiran" class="w-24 h-24 object-cover rounded-lg border border-gray-200">
@@ -296,14 +280,14 @@
                     <!-- Right: lampiran + tombol -->
                     <div class="lg:col-span-1 flex flex-col justify-between gap-3">
                         <div>
-                            <label class="block text-sm font-semibold text-gray-800 mb-1">Lampiran <span class="text-gray-400 font-normal">(opsional, JPG/PNG/PDF 5MB)</span></label>
+                            <label class="block text-sm font-semibold text-gray-800 mb-1">Lampiran <span class="text-gray-400 font-normal">(opsional, JPG/PNG/PDF/XLS/XLSX 5MB)</span></label>
                             <label class="block border border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/50 transition-colors">
-                                <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf,image/*,application/pdf" class="sr-only" onchange="const n=document.getElementById('lampiran-name'); n.textContent = this.files && this.files.length ? this.files[0].name : 'Belum ada file dipilih'">
+                                <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf,.xls,.xlsx,image/*,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" onchange="const n=document.getElementById('lampiran-name'); n.textContent = this.files && this.files.length ? this.files[0].name : 'Belum ada file dipilih'">
                                 <svg class="w-9 h-9 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                 </svg>
-                                <span class="mt-1 block text-sm font-medium text-blue-600 hover:text-blue-700">Unggah Foto</span>
-                                <span id="lampiran-name" class="mt-1 block text-xs text-gray-500">Belum ada file dipilih · JPG/PNG maks 5MB</span>
+                                <span class="mt-1 block text-sm font-medium text-blue-600 hover:text-blue-700">Unggah Foto / Dokumen</span>
+                                <span id="lampiran-name" class="mt-1 block text-xs text-gray-500">Belum ada file dipilih · JPG/PNG/PDF/XLS/XLSX maks 5MB</span>
                             </label>
                         </div>
                         <button type="submit" name="action" value="update"

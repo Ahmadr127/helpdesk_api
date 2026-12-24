@@ -78,11 +78,11 @@
 </div>
 
 <div>
-    <label class="block text-sm font-medium text-gray-700 mb-1">Foto (opsional, maks 2MB)</label>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Foto / Dokumen (opsional, maks 2MB)</label>
     <label class="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-lg cursor-pointer bg-white hover:bg-gray-50 transition-colors">
-        <span class="text-sm text-gray-700">Pilih Foto</span>
-        <input type="file" name="foto" accept="image/*" class="hidden photo-input">
+        <span class="text-sm text-gray-700">Pilih Foto / PDF / Excel</span>
+        <input type="file" name="foto" accept="image/*,.pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden photo-input">
     </label>
-    <p class="mt-1 text-xs text-gray-500 file-name">Ukuran file maksimum: 2MB</p>
+    <p class="mt-1 text-xs text-gray-500 file-name">Ukuran file maksimum: 2MB (JPG/PNG/GIF/PDF/XLS/XLSX)</p>
     @error('foto') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
 </div>

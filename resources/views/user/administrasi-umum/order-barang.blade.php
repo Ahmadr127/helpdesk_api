@@ -346,13 +346,13 @@
                                         <div class="flex text-sm text-gray-600">
                                             <label for="foto"
                                                 class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
-                                                <span>Upload foto</span>
+                                                <span>Upload foto / dokumen</span>
                                                 <input id="foto" name="foto" type="file" class="sr-only"
-                                                    accept="image/*">
+                                                    accept="image/*,.pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
                                             </label>
                                             <p class="pl-1">atau drag and drop</p>
                                         </div>
-                                        <p class="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+                                        <p class="text-xs text-gray-500">PNG, JPG, GIF, PDF, atau Excel (XLS/XLSX) maks 5MB</p>
                                     </div>
                                 </div>
                             </div>
@@ -678,14 +678,31 @@ function debounce(func, wait) {
 
 document.getElementById('foto').addEventListener('change', function(e) {
     const file = e.target.files[0];
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            document.getElementById('preview-image').src = e.target.result;
-            document.getElementById('preview-container').classList.remove('hidden');
-        }
-        reader.readAsDataURL(file);
+    const previewContainer = document.getElementById('preview-container');
+    const previewImage = document.getElementById('preview-image');
+    if (!file) {
+        previewContainer.classList.add('hidden');
+        return;
     }
+
+    const isDoc = file.type === 'application/pdf'
+        || file.type.includes('spreadsheet')
+        || file.type.includes('ms-excel')
+        || /\.(xls|xlsx)$/i.test(file.name || '');
+
+    if (isDoc) {
+        // PDF/Excel tidak punya preview gambar: sembunyikan thumbnail.
+        previewImage.removeAttribute('src');
+        previewContainer.classList.add('hidden');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        previewImage.src = e.target.result;
+        previewContainer.classList.remove('hidden');
+    }
+    reader.readAsDataURL(file);
 });
 
 const dropZone = document.querySelector('.border-dashed');
@@ -719,8 +736,12 @@ dropZone.addEventListener('drop', handleDrop, false);
 function handleDrop(e) {
     const dt = e.dataTransfer;
     const file = dt.files[0];
+    const isDoc = file && (file.type === 'application/pdf'
+        || file.type.includes('spreadsheet')
+        || file.type.includes('ms-excel')
+        || /\.(xls|xlsx)$/i.test(file.name || ''));
 
-    if (file && file.type.startsWith('image/')) {
+    if (file && (file.type.startsWith('image/') || isDoc)) {
         document.getElementById('foto').files = dt.files;
         const event = new Event('change');
         document.getElementById('foto').dispatchEvent(event);

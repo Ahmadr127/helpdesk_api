@@ -308,6 +308,10 @@ class OrderPerbaikanController extends Controller
             'follow_up' => 'nullable|string',
             'penanggung_jawab_ids' => 'nullable|array',
             'penanggung_jawab_ids.*' => 'integer|exists:users,id',
+            'lampiran' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
+        ], [
+            'lampiran.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP), PDF, atau Excel (XLS/XLSX).',
+            'lampiran.max' => 'Ukuran lampiran maksimal 5MB.',
         ]);
 
         if (! $this->scope->canAct(auth()->user(), $orderPerbaikan)) {
@@ -381,7 +385,10 @@ class OrderPerbaikanController extends Controller
         $validated = $request->validate([
             'follow_up' => 'nullable|string',
             'notes' => 'nullable|string',
-            'lampiran' => 'nullable|file|max:5120',
+            'lampiran' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
+        ], [
+            'lampiran.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP), PDF, atau Excel (XLS/XLSX).',
+            'lampiran.max' => 'Ukuran lampiran maksimal 5MB.',
         ]);
 
         $notes = $validated['follow_up'] ?? $validated['notes'] ?? null;
@@ -410,7 +417,10 @@ class OrderPerbaikanController extends Controller
         $validated = $request->validate([
             'follow_up' => 'nullable|string',
             'notes' => 'nullable|string',
-            'lampiran' => 'nullable|file|max:5120',
+            'lampiran' => array_merge(['nullable'], PengajuanLampiran::fileRule()),
+        ], [
+            'lampiran.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP), PDF, atau Excel (XLS/XLSX).',
+            'lampiran.max' => 'Ukuran lampiran maksimal 5MB.',
         ]);
 
         $notes = $validated['follow_up'] ?? $validated['notes'] ?? 'Pengerjaan selesai, menunggu konfirmasi user.';

@@ -352,8 +352,8 @@
                 <textarea name="message" rows="2" required class="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:ring-2 focus:ring-blue-300" placeholder="Ketik pesan Anda di sini..."></textarea>
                 <div class="flex items-center gap-2">
                     <label class="inline-flex items-center px-3 py-2 border border-dashed border-gray-300 rounded-lg cursor-pointer text-sm">
-                        <input type="file" name="photo" accept="image/*,.pdf,application/pdf" class="hidden" id="reply-photo-upload" onchange="handleImagePreview(this)">
-                        <span class="text-blue-600 font-medium">Unggah Foto / PDF</span>
+                        <input type="file" name="photo" accept="image/*,.pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" id="reply-photo-upload" onchange="handleImagePreview(this)">
+                        <span class="text-blue-600 font-medium">Unggah Foto / PDF / Excel</span>
                     </label>
                     <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">Kirim Balasan</button>
                 </div>
@@ -394,7 +394,12 @@ function handleImagePreview(input) {
     var file = input.files && input.files[0];
     if (!preview || !previewImg) return;
 
-    if (file && file.type !== 'application/pdf') {
+    var isSpreadsheet = file && (/\.(xls|xlsx)$/i.test(file.name || '')
+        || (file.type || '').includes('spreadsheet')
+        || (file.type || '').includes('ms-excel'));
+    var isDoc = file && (file.type === 'application/pdf' || isSpreadsheet);
+
+    if (file && !isDoc) {
         var reader = new FileReader();
         reader.onload = function(e) {
             previewImg.src = e.target.result;
@@ -405,7 +410,7 @@ function handleImagePreview(input) {
         return;
     }
 
-    // PDF tidak bisa dipreview sebagai gambar: tampilkan nama file saja.
+    // PDF/Excel tidak bisa dipreview sebagai gambar: tampilkan nama file saja.
     if (file) {
         previewImg.removeAttribute('src');
         previewImg.classList.add('hidden');
@@ -415,7 +420,7 @@ function handleImagePreview(input) {
             label.className = 'preview-filename text-xs text-gray-600';
             preview.appendChild(label);
         }
-        label.textContent = 'PDF: ' + file.name;
+        label.textContent = (isSpreadsheet ? 'Excel: ' : 'PDF: ') + file.name;
         preview.classList.remove('hidden');
     }
 }

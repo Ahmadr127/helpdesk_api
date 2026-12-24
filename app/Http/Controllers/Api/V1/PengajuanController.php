@@ -105,7 +105,7 @@ class PengajuanController extends BaseApiController
     public function index(Request $request)
     {
         $query = $this->baseQuery($request)->with([
-            'kategori.jenisList', 'pemohon', 'department', 'lokasi', 'building', 'penugasan.user',
+            'kategori.jenisList', 'pemohon', 'department', 'lokasi', 'building', 'penugasan.user', 'lampirans',
         ]);
 
         // Status bisa datang dari path (filter/{status}) atau query string.
@@ -180,7 +180,7 @@ class PengajuanController extends BaseApiController
             'location_id' => 'nullable|exists:locations,id',
             'building_id' => 'nullable|exists:buildings,id',
             'department_id' => 'nullable|exists:departments,id',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], \App\Models\PengajuanLampiran::fileRule()),
         ]);
 
         try {
@@ -235,7 +235,7 @@ class PengajuanController extends BaseApiController
                 'building_id' => 'nullable|exists:buildings,id',
                 'kategori_id' => 'nullable|exists:kategori_pengajuan,id',
                 'department_id' => 'nullable|exists:departments,id',
-                'photo' => 'nullable|image|max:5120',
+                'photo' => array_merge(['nullable'], \App\Models\PengajuanLampiran::fileRule()),
             ]);
 
             $data = [
@@ -297,7 +297,7 @@ class PengajuanController extends BaseApiController
         $validated = $request->validate([
             'message' => 'required_without:body|nullable|string',
             'body' => 'required_without:message|nullable|string',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => array_merge(['nullable'], \App\Models\PengajuanLampiran::fileRule()),
         ]);
 
         try {

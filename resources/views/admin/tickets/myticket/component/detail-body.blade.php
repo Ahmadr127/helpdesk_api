@@ -45,16 +45,8 @@
         <h3 class="text-xs font-medium text-gray-500 mb-1">Foto Tiket</h3>
         <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-40 flex items-center justify-center overflow-hidden">
             @php $initialLampiran = \App\Support\Conversation::initialLampirans($ticket)->first(); @endphp
-            @if($initialLampiran && $initialLampiran->isPdf())
-            <a href="{{ $initialLampiran->url }}" target="_blank" title="{{ $initialLampiran->display_name }}"
-                class="inline-flex max-w-full items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-red-700 hover:bg-red-100">
-                <svg class="h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                        d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h4" />
-                </svg>
-                <span class="min-w-0 truncate text-xs font-medium">{{ \Illuminate\Support\Str::limit($initialLampiran->display_name, 20) }}</span>
-            </a>
+            @if($initialLampiran && $initialLampiran->isDocument())
+                @include('components.lampiran-document-card', ['lampiran' => $initialLampiran, 'size' => 'sm'])
             @elseif($initialLampiran)
             <img src="{{ asset('storage/' . $initialLampiran->path) }}" alt="Foto Tiket"
                 class="max-w-full max-h-full object-contain rounded">

@@ -91,7 +91,7 @@ class PengajuanController extends Controller
             'building_id' => ['nullable', 'exists:buildings,id'],
         ], PengajuanLampiran::photosRules()), [
             'photos.max' => 'Maksimal '.PengajuanLampiran::MAX_FILES.' lampiran.',
-            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP) atau PDF.',
+            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP), PDF, atau Excel (XLS/XLSX).',
             'photos.*.max' => 'Ukuran lampiran maksimal 5MB.',
         ]);
 
@@ -149,7 +149,7 @@ class PengajuanController extends Controller
             'building_id' => ['nullable', 'exists:buildings,id'],
         ], PengajuanLampiran::photosRules()), [
             'photos.max' => 'Maksimal '.PengajuanLampiran::MAX_FILES.' lampiran.',
-            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP) atau PDF.',
+            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP), PDF, atau Excel (XLS/XLSX).',
             'photos.*.max' => 'Ukuran lampiran maksimal 5MB.',
         ]);
 
@@ -191,8 +191,8 @@ class PengajuanController extends Controller
             'photos' => ['nullable', 'array', 'max:'.PengajuanLampiran::MAX_FILES],
             'photos.*' => PengajuanLampiran::fileRule(),
         ], PengajuanLampiran::photoRules()), [
-            'photo.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP) atau PDF.',
-            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP) atau PDF.',
+            'photo.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP), PDF, atau Excel (XLS/XLSX).',
+            'photos.*.mimes' => 'Lampiran harus berupa foto (JPG/PNG/GIF/WEBP), PDF, atau Excel (XLS/XLSX).',
         ]);
 
         $body = $validated['message'] ?? $validated['body'];

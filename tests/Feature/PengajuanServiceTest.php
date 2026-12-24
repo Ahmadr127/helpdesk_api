@@ -195,6 +195,38 @@ class PengajuanServiceTest extends TestCase
         Storage::disk('public')->assertExists($lampiran->path);
     }
 
+    public function test_create_stores_excel_initial_attachment(): void
+    {
+        Storage::fake('public');
+
+        $user = $this->makeUser();
+        $kategori = KategoriPengajuan::where('name', 'Printer')->firstOrFail();
+
+        $pengajuan = app(PengajuanService::class)->create($user, [
+            'kategori_id' => $kategori->id,
+            'deskripsi' => 'Printer rusak',
+        ], [
+            UploadedFile::fake()->create(
+                'rekap-aset.xlsx',
+                200,
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ),
+        ]);
+
+        $lampiran = $pengajuan->lampirans->first();
+
+        $this->assertCount(1, $pengajuan->lampirans);
+        $this->assertSame('xlsx', $lampiran->extension());
+        $this->assertSame('initial', $lampiran->kind);
+        $this->assertSame('rekap-aset.xlsx', $lampiran->original_name);
+        $this->assertTrue($lampiran->isSpreadsheet());
+        $this->assertTrue($lampiran->isDocument());
+        $this->assertFalse($lampiran->isImage());
+        $this->assertFalse($lampiran->isPdf());
+        $this->assertSame('Excel', $lampiran->typeLabel());
+        Storage::disk('public')->assertExists($lampiran->path);
+    }
+
     private function makeUser(string $email = 'user@example.com'): User
     {
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'Information Technology', 'status' => 1]);

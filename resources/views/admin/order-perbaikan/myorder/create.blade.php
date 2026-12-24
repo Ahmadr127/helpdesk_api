@@ -144,11 +144,11 @@
                                 <div class="flex text-sm text-gray-600 justify-center">
                                     <label for="foto" class="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500">
                                         <span>Upload foto</span>
-                                        <input id="foto" name="foto" type="file" class="sr-only" accept="image/*,.pdf,application/pdf">
+                                        <input id="foto" name="foto" type="file" class="sr-only" accept="image/*,.pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
                                     </label>
                                     <p class="pl-1">atau drag & drop</p>
                                 </div>
-                                <p class="text-xs text-gray-500">PNG, JPG, GIF, atau PDF maks 5MB</p>
+                                <p class="text-xs text-gray-500">PNG, JPG, GIF, PDF, atau Excel (XLS/XLSX) maks 5MB</p>
                                 <p id="file-name" class="text-sm text-green-600 font-medium hidden"></p>
                                 <div id="preview-container" class="hidden mt-3">
                                     <img id="preview-image" src="#" alt="Preview" class="w-24 h-24 object-cover rounded-lg mx-auto border">
@@ -194,9 +194,10 @@ document.addEventListener('DOMContentLoaded', function(){
         fotoInput.closest('div.space-y-1')?.appendChild(fotoError);
     }
     function validateFoto(file){
-        // PDF boleh (tanpa kompresi); format lain harus gambar.
-        const allowed=['image/jpeg','image/png','image/jpg','image/gif','application/pdf'];
-        if(!allowed.includes(file.type)) return 'Format file harus JPG, JPEG, PNG, GIF, atau PDF.';
+        // Dokumen (PDF/Excel) boleh (tanpa kompresi); format lain harus gambar.
+        const allowed=['image/jpeg','image/png','image/jpg','image/gif','application/pdf','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+        const extOk=/\.(jpe?g|png|gif|webp|pdf|xls|xlsx)$/i.test(file.name||'');
+        if(!allowed.includes(file.type) && !extOk) return 'Format file harus JPG, JPEG, PNG, GIF, PDF, XLS, atau XLSX.';
         return null;
     }
     function resetFoto(msg){
@@ -240,10 +241,10 @@ document.addEventListener('DOMContentLoaded', function(){
                 if(err){ resetFoto(err); return; }
                 if(fotoError) fotoError.textContent='';
                 const sizeMB=file.size/1024/1024;
-                const isPdf=file.type==='application/pdf';
-                fileName.textContent=file.name+' ('+sizeMB.toFixed(2)+' MB)'+(!isPdf&&sizeMB>2?' — akan dikompresi otomatis':'');
+                const isDoc=file.type==='application/pdf'||file.type.includes('spreadsheet')||file.type.includes('ms-excel')||/\.(xls|xlsx)$/i.test(file.name||'');
+                fileName.textContent=file.name+' ('+sizeMB.toFixed(2)+' MB)'+(!isDoc&&sizeMB>2?' — akan dikompresi otomatis':'');
                 fileName.classList.remove('hidden');
-                if(isPdf){ return; } // PDF tidak dipreview sebagai gambar
+                if(isDoc){ return; } // PDF/Excel tidak dipreview sebagai gambar
                 const reader=new FileReader();
                 reader.onload=e=>{
                     previewImage.src=e.target.result;
@@ -273,7 +274,8 @@ document.addEventListener('DOMContentLoaded', function(){
     if(createForm && fotoInput){
         createForm.addEventListener('submit', function(e){
             const f=fotoInput.files && fotoInput.files[0];
-            if(!f || f.type==='application/pdf' || f.size <= 1536*1024) return; // kecil/PDF: lanjut normal
+            const isDoc=f && (f.type==='application/pdf'||f.type.includes('spreadsheet')||f.type.includes('ms-excel')||/\.(xls|xlsx)$/i.test(f.name||''));
+            if(!f || isDoc || f.size <= 1536*1024) return; // kecil/dokumen: lanjut normal
             e.preventDefault();
             const btn=createForm.querySelector('button[type="submit"]');
             const origText=btn?btn.textContent:'';
