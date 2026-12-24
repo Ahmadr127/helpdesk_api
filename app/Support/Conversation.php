@@ -14,14 +14,6 @@ use App\Models\Pengajuan;
  */
 class Conversation
 {
-    /**
-     * Data bubble percakapan, urut kronologis (lama di atas), siap
-     * dirender lewat components.conversation-history / chat-bubble.
-     *
-     * @return array<int, array{type: string, notes: string|null, message: string|null,
-     *                          admin_name: string|null, photo: string|null,
-     *                          timestamp: string|null, action: string|null}>
-     */
     /** Timeline histori urut waktu — dipakai untuk menentukan status pada saat tertentu. */
     private static function timelineAt(Pengajuan $pengajuan, ?string $timestamp): ?string
     {
@@ -60,6 +52,15 @@ class Conversation
         }, $responses);
     }
 
+    /**
+     * Data bubble percakapan, urut kronologis (lama di atas), siap
+     * dirender lewat components.conversation-history / chat-bubble.
+     *
+     * @return array<int, array{type: string, notes: string|null, message: string|null,
+     *                          admin_name: string|null, photo: string|null,
+     *                          lampirans: \Illuminate\Support\Collection,
+     *                          timestamp: string|null, action: string|null}>
+     */
     public static function responses(Pengajuan $pengajuan): array
     {
         $lampiranByPesan = self::lampiranByPesan($pengajuan);
@@ -67,13 +68,17 @@ class Conversation
         $responses = $pengajuan->pesans
             ->map(function ($pesan) use ($lampiranByPesan) {
                 $isAdmin = ($pesan->sender_type ?? '') === 'admin';
+                $lampirans = $lampiranByPesan->get($pesan->id) ?? collect();
 
                 return [
                     'type' => $isAdmin ? 'admin' : 'user',
                     'notes' => $pesan->body,
                     'message' => $pesan->body,
                     'admin_name' => $pesan->sender?->name ?? ($isAdmin ? 'Admin' : null),
-                    'photo' => $lampiranByPesan->get($pesan->id)?->first()?->path,
+                    'photo' => $lampirans->first()?->path,
+                    // Semua lampiran pesan (bukan hanya yang pertama) — dirender
+                    // oleh components/lampiran-item di dalam bubble.
+                    'lampirans' => $lampirans->values(),
                     'timestamp' => $pesan->created_at?->toDateTimeString() ?? $pesan->created_at,
                     'action' => null,
                 ];
@@ -96,6 +101,7 @@ class Conversation
                     'message' => $h->notes,
                     'admin_name' => null,
                     'photo' => null,
+                    'lampirans' => collect(),
                     'timestamp' => $h->created_at?->toDateTimeString() ?? $h->created_at,
                     'action' => 'confirm',
                 ])
@@ -116,13 +122,15 @@ class Conversation
             ->whereIn('action', ['admin_response', 'user_reply', 'confirmed'])
             ->map(function ($h) {
                 $isAdmin = ($h->action ?? '') === 'admin_response';
+                $lampirans = $h->relationLoaded('lampirans') ? $h->lampirans->values() : collect();
 
                 return [
                     'type' => $isAdmin ? 'admin' : 'user',
                     'notes' => $h->notes,
                     'message' => $h->notes,
                     'admin_name' => $h->actor?->name ?? ($isAdmin ? 'Admin' : null),
-                    'photo' => null,
+                    'photo' => $lampirans->first()?->path,
+                    'lampirans' => $lampirans,
                     'timestamp' => $h->created_at?->toDateTimeString() ?? $h->created_at,
                     'action' => ($h->action ?? '') === 'confirmed' ? 'confirm' : null,
                 ];

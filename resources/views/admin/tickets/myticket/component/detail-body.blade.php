@@ -43,15 +43,16 @@
 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
     <div>
         <h3 class="text-xs font-medium text-gray-500 mb-1">Foto Tiket</h3>
-        <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-40 flex items-center justify-center overflow-hidden">
-            @php $initialLampiran = \App\Support\Conversation::initialLampirans($ticket)->first(); @endphp
-            @if($initialLampiran && $initialLampiran->isDocument())
-                @include('components.lampiran-document-card', ['lampiran' => $initialLampiran, 'size' => 'sm'])
-            @elseif($initialLampiran)
-            <img src="{{ asset('storage/' . $initialLampiran->path) }}" alt="Foto Tiket"
-                class="max-w-full max-h-full object-contain rounded">
+        <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 min-h-[8rem] flex items-center justify-center overflow-hidden">
+            @php $initialLampirans = \App\Support\Conversation::initialLampirans($ticket); @endphp
+            @if($initialLampirans->isNotEmpty())
+                <div class="flex flex-col gap-1.5 w-full">
+                    @foreach($initialLampirans as $initialLampiran)
+                        @include('components.lampiran-item', ['lampiran' => $initialLampiran])
+                    @endforeach
+                </div>
             @else
-            <p class="text-xs text-gray-500">Tidak ada lampiran</p>
+                <p class="text-xs text-gray-500">Tidak ada lampiran</p>
             @endif
         </div>
     </div>

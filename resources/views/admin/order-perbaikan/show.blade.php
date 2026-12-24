@@ -144,18 +144,9 @@
                     @if($initialLampirans->isNotEmpty())
                     <div>
                         <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">lampiran</p>
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-col gap-1.5">
                             @foreach($initialLampirans as $lampiran)
-                                @if($lampiran->path)
-                                    @if($lampiran->isDocument())
-                                        @include('components.lampiran-document-card', ['lampiran' => $lampiran, 'size' => 'md'])
-                                    @else
-                                        <a href="{{ Storage::url($lampiran->path) }}" target="_blank" class="inline-block">
-                                            <img src="{{ Storage::url($lampiran->path) }}" alt="Lampiran Order {{ $loop->iteration }}"
-                                                class="w-32 h-32 object-cover rounded-lg border border-gray-200 bg-gray-100">
-                                        </a>
-                                    @endif
-                                @endif
+                                @include('components.lampiran-item', ['lampiran' => $lampiran])
                             @endforeach
                         </div>
                     </div>
@@ -164,17 +155,9 @@
                     @if($historiLampirans->isNotEmpty())
                     <div class="mt-4">
                         <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Lampiran</p>
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-col gap-1.5">
                             @foreach($historiLampirans as $lamp)
-                                @if($lamp->path)
-                                    @if($lamp->isDocument())
-                                        @include('components.lampiran-document-card', ['lampiran' => $lamp, 'size' => 'md'])
-                                    @else
-                                        <a href="{{ Storage::url($lamp->path) }}" target="_blank" class="inline-block">
-                                            <img src="{{ Storage::url($lamp->path) }}" alt="Lampiran" class="w-24 h-24 object-cover rounded-lg border border-gray-200">
-                                        </a>
-                                    @endif
-                                @endif
+                                @include('components.lampiran-item', ['lampiran' => $lamp])
                             @endforeach
                         </div>
                     </div>
@@ -342,6 +325,5 @@ document.addEventListener('keydown', function(e) {
         closeImageModal();
     }
 });
-</script>
 </script>
 @endsection

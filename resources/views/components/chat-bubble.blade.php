@@ -7,6 +7,7 @@
     - $senderName: nama pengirim. Default ''.
     - $message: isi pesan teks. Default ''.
     - $photo: path storage foto (mis. 'ticket-replies/xxx.jpg') atau null. Default null.
+    - $lampirans: koleksi App\Models\PengajuanLampiran milik pesan ini. Default null.
     - $timestamp: string datetime. Default null.
     - $action: null | 'confirm' | 'reject' (badge status khusus pesan pengaju). Default null.
     - $status: label status pengajuan pada saat bubble terbentuk (mis. 'Dalam Proses'). Default null.
@@ -18,12 +19,20 @@
     $senderName = $senderName ?? '';
     $message = $message ?? '';
     $photo = $photo ?? null;
+    $lampirans = $lampirans ?? null;
     $timestamp = $timestamp ?? null;
     $action = $action ?? null;
     $status = $status ?? null;
     $statusKey = $statusKey ?? null;
     $isRight = $align === 'right';
     $formattedTime = $timestamp ? \Carbon\Carbon::parse($timestamp)->format('d M Y H:i') : '';
+
+    // Lampiran bubble: utamakan daftar lengkap; `$photo` (path tunggal) tetap
+    // didukung agar pemanggil lama tidak perlu diubah.
+    $bubbleLampirans = collect($lampirans ?? []);
+    if ($bubbleLampirans->isEmpty() && ! empty($photo)) {
+        $bubbleLampirans = collect([$photo]);
+    }
 @endphp
 @once
 <style>
@@ -128,19 +137,21 @@
     .cbubble__status--confirm { background-color: #dcfce7; color: #166534; }
     .cbubble__status--reject { background-color: #fee2e2; color: #991b1b; }
     .cbubble__status svg { width: 0.75rem; height: 0.75rem; flex-shrink: 0; }
-    .cbubble__attach { margin-top: 0.5rem; min-width: 0; max-width: 100%; }
-    .cbubble__attach a { max-width: 100%; }
-    .cbubble__attach img {
-        display: block;
-        max-width: 100%;
-        width: auto;
-        max-height: 14rem;
-        object-fit: contain;
-        border-radius: 0.5rem;
+    .cbubble__attach { margin-top: 0.5rem; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 0.375rem; }
+    .cbubble__attach > * { max-width: 100%; }
+    /* Di dalam bubble admin (latar biru) baris lampiran dibuat lebih terang
+       agar kontras teks tetap terbaca. */
+    .cbubble--admin .cbubble__attach a {
+        background-color: rgba(255, 255, 255, 0.22);
+        border-color: rgba(255, 255, 255, 0.35);
+        color: #ffffff;
     }
-    .cbubble--admin .cbubble__attach img { border: 1px solid rgba(255, 255, 255, 0.4); margin-left: auto; }
-    .cbubble--user .cbubble__attach img { border: 1px solid #e5e7eb; }
-    .cbubble__attach img:hover { opacity: 0.9; }
+    .cbubble--admin .cbubble__attach a:hover { background-color: rgba(255, 255, 255, 0.32); }
+    .cbubble--admin .cbubble__attach a svg { color: #ffffff; }
+    .cbubble--admin .cbubble__attach a span:last-child {
+        background-color: rgba(255, 255, 255, 0.28);
+        color: #ffffff;
+    }
     .cbubble__time { font-size: 10px; margin-top: 0.25rem; overflow-wrap: anywhere; }
     .cbubble-row--right .cbubble__time { text-align: right; color: #dbeafe; }
     .cbubble-row--left .cbubble__time { color: #9ca3af; }
@@ -149,7 +160,6 @@
     }
     @media (max-width: 640px) {
         .cbubble { max-width: 92%; }
-        .cbubble__attach img { max-height: 10rem; }
     }
 </style>
 @endonce
@@ -185,31 +195,11 @@
         @if($message !== '' && $message !== null)
             <p class="cbubble__text">{{ $message }}</p>
         @endif
-        @if(!empty($photo))
-            @php
-                $photoExt = strtolower(pathinfo((string) $photo, PATHINFO_EXTENSION));
-                $isSpreadsheet = in_array($photoExt, ['xls', 'xlsx'], true);
-                $isDocument = $isSpreadsheet || $photoExt === 'pdf';
-                $docLabel = $isSpreadsheet ? 'Excel' : 'PDF';
-            @endphp
+        @if($bubbleLampirans->isNotEmpty())
             <div class="cbubble__attach">
-                @if($isDocument)
-                    @php $docName = \Illuminate\Support\Str::limit(basename((string) $photo), 20); @endphp
-                    <a href="{{ asset('storage/' . $photo) }}" target="_blank" rel="noopener" title="{{ basename((string) $photo) }}"
-                        class="inline-flex max-w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium {{ $role === 'admin' ? 'bg-white/20 text-white hover:bg-white/30' : ($isSpreadsheet ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-red-50 text-red-700 hover:bg-red-100') }}">
-                        <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 13h6m-6 4h4" />
-                        </svg>
-                        <span class="min-w-0 truncate">{{ $docName }}</span>
-                        <span class="flex-shrink-0 text-[9px] font-bold uppercase opacity-70">{{ $docLabel }}</span>
-                    </a>
-                @else
-                    <a href="{{ asset('storage/' . $photo) }}" target="_blank" class="block">
-                        <img src="{{ asset('storage/' . $photo) }}" alt="Lampiran percakapan" loading="lazy">
-                    </a>
-                @endif
+                @foreach($bubbleLampirans as $lampiran)
+                    @include('components.lampiran-item', ['lampiran' => $lampiran])
+                @endforeach
             </div>
         @endif
         @if($formattedTime !== '')

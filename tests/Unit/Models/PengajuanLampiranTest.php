@@ -26,7 +26,9 @@ class PengajuanLampiranTest extends TestCase
             $this->assertContains($ext, PengajuanLampiran::ALLOWED_EXTENSIONS);
         }
 
-        $this->assertSame(['pdf', 'xls', 'xlsx'], PengajuanLampiran::DOCUMENT_EXTENSIONS);
+        // Kategori tampilan mengenali CSV sebagai Excel (tanpa mengubah
+        // daftar ekstensi yang boleh diunggah).
+        $this->assertSame(['pdf', 'xls', 'xlsx', 'csv'], PengajuanLampiran::DOCUMENT_EXTENSIONS);
     }
 
     public function test_file_rule_memuat_semua_ekstensi_yang_diizinkan(): void
@@ -104,6 +106,17 @@ class PengajuanLampiranTest extends TestCase
         $this->assertSame('Excel', $xls->typeLabel());
     }
 
+    public function test_mime_saja_untuk_pdf_dan_gambar(): void
+    {
+        $pdf = $this->make(['path' => 'pengajuan/IT/2026/01/dokumen', 'mime' => 'application/pdf']);
+        $this->assertSame(PengajuanLampiran::CATEGORY_PDF, $pdf->category());
+        $this->assertSame('PDF', $pdf->typeLabel());
+
+        $image = $this->make(['path' => 'pengajuan/IT/2026/01/gambar', 'mime' => 'image/webp']);
+        $this->assertSame(PengajuanLampiran::CATEGORY_IMAGE, $image->category());
+        $this->assertSame('Gambar', $image->typeLabel());
+    }
+
     public function test_gambar_dan_pdf_bukan_spreadsheet(): void
     {
         $image = $this->make(['path' => 'pengajuan/IT/2026/01/foto.jpg', 'mime' => 'image/jpeg']);
@@ -121,15 +134,58 @@ class PengajuanLampiranTest extends TestCase
         $this->assertSame('PDF', $pdf->typeLabel());
     }
 
-    public function test_mime_excel_tidak_menjadikan_gambar_sebagai_dokumen(): void
+    public function test_mime_lebih_diutamakan_daripada_ekstensi(): void
     {
-        // MIME gambar + path .xlsx: path tetap menang untuk deteksi spreadsheet,
-        // tapi MIME image/ tetap membuat isImage() true — yang penting
-        // isSpreadsheet()/typeLabel() konsisten dengan ekstensi.
+        // MIME adalah sumber utama (berasal dari isi file saat upload).
+        // Path .xlsx tapi MIME image/png → kategori Image, bukan Excel.
         $lampiran = $this->make(['path' => 'pengajuan/IT/2026/01/aneh.xlsx', 'mime' => 'image/png']);
 
-        $this->assertTrue($lampiran->isSpreadsheet());
-        $this->assertSame('Excel', $lampiran->typeLabel());
+        $this->assertSame(PengajuanLampiran::CATEGORY_IMAGE, $lampiran->category());
+        $this->assertTrue($lampiran->isImage());
+        $this->assertFalse($lampiran->isSpreadsheet());
+        $this->assertSame('Gambar', $lampiran->typeLabel());
+    }
+
+    public function test_mime_netral_jatuh_ke_ekstensi(): void
+    {
+        // MIME kosong / octet-stream bukan putusan → deteksi dari ekstensi.
+        foreach (['', 'application/octet-stream', 'binary/octet-stream'] as $mime) {
+            $pdf = $this->make(['path' => 'pengajuan/IT/2026/01/berita.pdf', 'mime' => $mime]);
+            $this->assertSame(PengajuanLampiran::CATEGORY_PDF, $pdf->category(), "MIME '$mime' harus fallback ke ekstensi .pdf");
+
+            $xlsx = $this->make(['path' => 'pengajuan/IT/2026/01/rekap.xlsx', 'mime' => $mime]);
+            $this->assertSame(PengajuanLampiran::CATEGORY_EXCEL, $xlsx->category(), "MIME '$mime' harus fallback ke ekstensi .xlsx");
+
+            $jpg = $this->make(['path' => 'pengajuan/IT/2026/01/foto.jpg', 'mime' => $mime]);
+            $this->assertSame(PengajuanLampiran::CATEGORY_IMAGE, $jpg->category(), "MIME '$mime' harus fallback ke ekstensi .jpg");
+        }
+    }
+
+    public function test_csv_dikenali_sebagai_excel(): void
+    {
+        $byExtension = $this->make(['path' => 'pengajuan/IT/2026/01/rekap.csv']);
+        $this->assertSame(PengajuanLampiran::CATEGORY_EXCEL, $byExtension->category());
+        $this->assertTrue($byExtension->isSpreadsheet());
+        $this->assertTrue($byExtension->isDocument());
+        $this->assertSame('Excel', $byExtension->typeLabel());
+
+        // MIME CSV (termasuk dengan parameter charset) → Excel.
+        foreach (['text/csv', 'text/csv; charset=utf-8', 'application/csv'] as $mime) {
+            $byMime = $this->make(['path' => 'pengajuan/IT/2026/01/ekspor', 'mime' => $mime]);
+            $this->assertSame(PengajuanLampiran::CATEGORY_EXCEL, $byMime->category(), "MIME '$mime' harus dikenali sebagai Excel");
+            $this->assertSame('Excel', $byMime->typeLabel());
+        }
+    }
+
+    public function test_format_lain_memakai_kategori_netral(): void
+    {
+        $zip = $this->make(['path' => 'pengajuan/IT/2026/01/arsip.zip', 'mime' => 'application/zip']);
+        $this->assertSame(PengajuanLampiran::CATEGORY_OTHER, $zip->category());
+        $this->assertFalse($zip->isImage());
+        $this->assertFalse($zip->isPdf());
+        $this->assertFalse($zip->isSpreadsheet());
+        $this->assertFalse($zip->isDocument());
+        $this->assertSame('Dokumen', $zip->typeLabel());
     }
 
     public function test_display_name_memakai_original_name_lalu_basename(): void

@@ -2,11 +2,56 @@
 
 namespace App\Http\Resources\Api;
 
+use App\Models\PengajuanLampiran;
+use App\Services\Pengajuan\LampiranPlaceholderService;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
 
 class PengajuanResource extends JsonResource
 {
+    /**
+     * Path yang aman dirender sebagai gambar di mobile.
+     *
+     * Mobile merender semua lampiran lewat `Image.network`, jadi dokumen
+     * (PDF/Excel) dikirim sebagai PNG placeholder (nama file + keterangan
+     * buka browser). File asli tetap tersedia lewat `download_url`.
+     */
+    public static function viewPathFor(?string $path, ?string $originalName = null): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        $probe = new PengajuanLampiran(['path' => $path, 'original_name' => $originalName]);
+
+        if (! $probe->isDocument()) {
+            return $path;
+        }
+
+        return app(LampiranPlaceholderService::class)->pathFor($probe);
+    }
+
+    /** Payload satu lampiran untuk API/mobile. */
+    public static function lampiranPayload(PengajuanLampiran $l): array
+    {
+        $realPath = $l->path ?? null;
+        $viewPath = self::viewPathFor($realPath, $l->original_name);
+
+        return [
+            'id' => $l->id,
+            // `path`/`url` = yang dirender mobile (placeholder utk dokumen).
+            'path' => $viewPath,
+            'url' => $viewPath ? Storage::disk('public')->url($viewPath) : null,
+            // File asli (PDF/Excel) untuk dibuka di web.
+            'download_url' => $realPath ? Storage::disk('public')->url($realPath) : null,
+            'file_path' => $realPath,
+            'kind' => $l->kind ?? null,
+            'original_name' => $l->original_name ?? null,
+            'type_label' => $l->typeLabel(),
+            'is_document' => $l->isDocument(),
+        ];
+    }
+
     /**
      * Status pengajuan pada saat pesan dibuat.
      *
@@ -116,21 +161,17 @@ class PengajuanResource extends JsonResource
         });
 
         $lampirans = $this->whenLoaded('lampirans', function () {
-            return $this->lampirans->map(function ($l) {
-                $path = $l->path ?? null;
-                $url = $path ? Storage::disk('public')->url($path) : null;
-                return [
-                    'id' => $l->id,
-                    'path' => $path,
-                    'url' => $url,
-                    'kind' => $l->kind ?? null,
-                    'original_name' => $l->original_name ?? null,
-                ];
-            })->values();
+            return $this->lampirans
+                ->map(fn ($l) => self::lampiranPayload($l))
+                ->values();
         });
 
         $historis = $this->whenLoaded('historis', function () {
             return $this->historis->map(function ($h) {
+                $lampiranPath = $h->lampiran;
+                $first = $h->relationLoaded('lampirans') ? $h->lampirans->first() : null;
+                $lampiranView = self::viewPathFor($lampiranPath, $first?->original_name);
+
                 return [
                     'id' => $h->id,
                     'status' => $h->status,
@@ -142,14 +183,11 @@ class PengajuanResource extends JsonResource
                     'actor_type' => $h->actor_type,
                     'actor' => $h->relationLoaded('actor') && $h->actor ? ['id' => $h->actor->id, 'name' => $h->actor->name] : null,
                     'created_at' => $h->created_at,
-                    'lampiran' => $h->lampiran,
-                    'lampiran_url' => $h->lampiran ? \Illuminate\Support\Facades\Storage::disk('public')->url($h->lampiran) : null,
+                    'lampiran' => $lampiranPath,
+                    'lampiran_url' => $lampiranView ? Storage::disk('public')->url($lampiranView) : null,
+                    'lampiran_download_url' => $lampiranPath ? Storage::disk('public')->url($lampiranPath) : null,
                     'lampirans' => $h->relationLoaded('lampirans')
-                        ? $h->lampirans->map(fn ($l) => [
-                            'id' => $l->id,
-                            'path' => $l->path,
-                            'url' => $l->path ? \Illuminate\Support\Facades\Storage::disk('public')->url($l->path) : null,
-                        ])->values()->all()
+                        ? $h->lampirans->map(fn ($l) => self::lampiranPayload($l))->values()->all()
                         : [],
                 ];
             })->values();
@@ -167,17 +205,9 @@ class PengajuanResource extends JsonResource
 
             return $this->pesans->map(function ($p) use ($historis) {
                 $lampiran = $p->relationLoaded('lampirans')
-                    ? $p->lampirans->map(function ($l) {
-                        $path = $l->path ?? null;
-
-                        return [
-                            'id' => $l->id,
-                            'path' => $path,
-                            'url' => $path ? Storage::disk('public')->url($path) : null,
-                            'kind' => $l->kind ?? null,
-                            'original_name' => $l->original_name ?? null,
-                        ];
-                    })->values()
+                    ? $p->lampirans
+                        ->map(fn ($l) => self::lampiranPayload($l))
+                        ->values()
                     : collect();
 
                 $urls = $lampiran->pluck('url')->filter()->values()->all();

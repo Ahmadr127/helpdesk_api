@@ -24,6 +24,12 @@ class LampiranPlaceholderService
 {
     public const DIRECTORY = 'pengajuan/placeholder';
 
+    /**
+     * Versi renderer — ikut dihitung dalam cache key agar perubahan desain
+     * placeholder otomatis membuat file baru (cache lama tidak dipakai lagi).
+     */
+    private const RENDER_VERSION = 'v1';
+
     private const WIDTH = 640;
 
     private const HEIGHT = 640;
@@ -68,7 +74,7 @@ class LampiranPlaceholderService
     {
         $name = $lampiran->original_name ?: basename((string) $lampiran->path);
 
-        return sha1($lampiran->typeLabel().'|'.$name).'.png';
+        return sha1(self::RENDER_VERSION.'|'.$lampiran->typeLabel().'|'.$name).'.png';
     }
 
     /** Render PNG placeholder; null bila GD menolak (mis. memori habis). */
@@ -109,7 +115,7 @@ class LampiranPlaceholderService
         $this->drawCentered($img, $label, 64, 210, $fg, true);
 
         // Nama file (maks 2 baris, dipotong dengan elipsis bila kepanjangan).
-        $lines = $this->wrap($name, 24, 2);
+        $lines = $this->wrap($name, 26, 2);
         $y = 300;
         foreach ($lines as $line) {
             $this->drawCentered($img, $line, 26, $y, $fg, false);
@@ -133,11 +139,39 @@ class LampiranPlaceholderService
     {
         $maxWidth = self::WIDTH - 96;
         $words = preg_split('/\s+/', trim($text)) ?: [];
+
+        // Nama file biasanya tanpa spasi (mis. `rekap-aset-2026.xlsx`). Bila
+        // satu kata lebih lebar dari kanvas, potong per karakter supaya bisa
+        // memakai 2 baris sebelum dipangkas dengan elipsis.
+        $atoms = [];
+        foreach ($words as $word) {
+            if ($word === '') {
+                continue;
+            }
+
+            if ($this->textWidth($word, $size) <= $maxWidth) {
+                $atoms[] = $word;
+                continue;
+            }
+
+            $chunk = '';
+            foreach (preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $char) {
+                if ($chunk !== '' && $this->textWidth($chunk.$char, $size) > $maxWidth) {
+                    $atoms[] = $chunk;
+                    $chunk = '';
+                }
+                $chunk .= $char;
+            }
+            if ($chunk !== '') {
+                $atoms[] = $chunk;
+            }
+        }
+
         $lines = [];
         $current = '';
 
-        foreach ($words as $word) {
-            $candidate = $current === '' ? $word : $current.' '.$word;
+        foreach ($atoms as $atom) {
+            $candidate = $current === '' ? $atom : $current.' '.$atom;
 
             if ($this->textWidth($candidate, $size) <= $maxWidth || $current === '') {
                 $current = $candidate;
@@ -145,7 +179,7 @@ class LampiranPlaceholderService
             }
 
             $lines[] = $current;
-            $current = $word;
+            $current = $atom;
         }
 
         if ($current !== '') {
@@ -155,13 +189,6 @@ class LampiranPlaceholderService
         if (count($lines) > $maxLines) {
             $lines = array_slice($lines, 0, $maxLines);
             $lines[$maxLines - 1] = $this->ellipsize($lines[$maxLines - 1], $size, $maxWidth);
-        }
-
-        // Satu kata yang lebih lebar dari kanvas (mis. nama file tanpa spasi).
-        foreach ($lines as $i => $line) {
-            if ($this->textWidth($line, $size) > $maxWidth) {
-                $lines[$i] = $this->ellipsize($line, $size, $maxWidth);
-            }
         }
 
         return $lines;
@@ -180,9 +207,9 @@ class LampiranPlaceholderService
         return $text.'…';
     }
 
-    private function textWidth(string $text, int $size): int
+    private function textWidth(string $text, int $size, bool $bold = false): int
     {
-        $font = $this->fontPath();
+        $font = $this->fontPath($bold);
 
         if ($font !== null) {
             $box = @imagettfbbox($size, 0, $font, $text);
@@ -198,7 +225,7 @@ class LampiranPlaceholderService
     private function drawCentered($img, string $text, int $size, int $y, int $color, bool $bold): void
     {
         $font = $this->fontPath($bold);
-        $width = $this->textWidth($text, $size);
+        $width = $this->textWidth($text, $size, $bold);
         $x = (int) max(12, (self::WIDTH - $width) / 2);
 
         if ($font !== null) {

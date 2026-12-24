@@ -148,14 +148,12 @@
                         <div class="sm:col-span-1">
                             <h3 class="text-sm font-medium text-gray-500 mb-1">Lampiran</h3>
                             @if($initialLampirans->isNotEmpty())
-                                <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 min-h-[7rem]">
-                                    <div class="grid grid-cols-2 gap-1.5">
-                                        @foreach($initialLampirans as $lampiran)
-                                            @include('components.lampiran-preview', ['lampiran' => $lampiran])
-                                        @endforeach
-                                    </div>
-                                    <p class="mt-1 text-xs text-gray-500">{{ $initialLampirans->count() }} file</p>
+                                <div class="flex flex-col gap-1.5">
+                                    @foreach($initialLampirans as $lampiran)
+                                        @include('components.lampiran-item', ['lampiran' => $lampiran])
+                                    @endforeach
                                 </div>
+                                <p class="mt-1 text-xs text-gray-500">{{ $initialLampirans->count() }} file</p>
                             @else
                                 <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-28 flex items-center justify-center">
                                     <div class="text-center">

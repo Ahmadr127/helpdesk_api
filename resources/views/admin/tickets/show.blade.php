@@ -85,30 +85,25 @@
                         <!-- Foto Tiket -->
                         <div>
                             <h3 class="text-sm font-medium text-gray-500 mb-2">lampiran</h3>
-                            <div
-                                class="bg-gray-50 p-2 rounded-lg border border-gray-100 h-32 flex items-center justify-center">
-                                @php $initialLampiran = \App\Support\Conversation::initialLampirans($ticket)->first(); @endphp
-                                @if($initialLampiran && $initialLampiran->isDocument())
-                                    @include('components.lampiran-document-card', ['lampiran' => $initialLampiran, 'size' => 'sm'])
-                                @elseif($initialLampiran)
-                                <a href="{{ asset('storage/' . $initialLampiran->path) }}" target="_blank" title="Klik untuk perbesar"
-                                    onclick="openTicketPhoto(event, '{{ asset('storage/' . $initialLampiran->path) }}')"
-                                    class="flex items-center justify-center h-full max-h-full max-w-full overflow-hidden cursor-zoom-in group relative">
-                                    <img src="{{ asset('storage/' . $initialLampiran->path) }}" alt="Foto Tiket - klik untuk perbesar"
-                                        class="max-w-full max-h-28 object-contain rounded-lg shadow-sm group-hover:opacity-90 transition"
-                                        onerror="this.onerror=null; this.closest('a').outerHTML = '<div class=\'text-center p-4\'><svg class=\'mx-auto h-12 w-12 text-gray-400\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'1\' d=\'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z\'></path></svg><p class=\'mt-2 text-sm text-gray-500\'>Gagal memuat gambar</p></div>';">
-                                    <span
-                                        class="absolute bottom-1 right-1 bg-black bg-opacity-50 text-white text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition">Perbesar</span>
-                                </a>
+                            <div class="bg-gray-50 p-2 rounded-lg border border-gray-100 min-h-[8rem]">
+                                @php $initialLampirans = \App\Support\Conversation::initialLampirans($ticket); @endphp
+                                @if($initialLampirans->isNotEmpty())
+                                    <div class="flex flex-col gap-1.5">
+                                        @foreach($initialLampirans as $initialLampiran)
+                                            @include('components.lampiran-item', ['lampiran' => $initialLampiran])
+                                        @endforeach
+                                    </div>
                                 @else
-                                <div class="text-center">
-                                    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
-                                        </path>
-                                    </svg>
-                                    <p class="mt-2 text-gray-500">Tidak ada lampiran</p>
+                                <div class="flex items-center justify-center h-28">
+                                    <div class="text-center">
+                                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24"
+                                            stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
+                                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                                            </path>
+                                        </svg>
+                                        <p class="mt-2 text-gray-500">Tidak ada lampiran</p>
+                                    </div>
                                 </div>
                                 @endif
                             </div>

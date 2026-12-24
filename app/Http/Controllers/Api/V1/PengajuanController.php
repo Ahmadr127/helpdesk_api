@@ -309,7 +309,19 @@ class PengajuanController extends BaseApiController
             );
             $pesan->loadMissing(['sender', 'lampirans']);
 
-            return $this->success($pesan, 'Reply berhasil dikirim');
+            // Bentuk payload sama dengan `pesans[]` pada PengajuanResource:
+            // dokumen (PDF/Excel) dikirim sebagai URL placeholder agar bisa
+            // dirender mobile tanpa mengubah aplikasi.
+            $payload = $pesan->toArray();
+            $payload['lampirans'] = $pesan->lampirans
+                ->map(fn ($l) => PengajuanResource::lampiranPayload($l))
+                ->values()
+                ->all();
+            $payload['photos'] = $payload['lampirans'];
+            $payload['photo_urls'] = collect($payload['lampirans'])->pluck('url')->filter()->values()->all();
+            $payload['photo_url'] = $payload['photo_urls'][0] ?? null;
+
+            return $this->success($payload, 'Reply berhasil dikirim');
         } catch (\Exception $e) {
             $code = $e->getCode() >= 400 && $e->getCode() < 600 ? $e->getCode() : 500;
 

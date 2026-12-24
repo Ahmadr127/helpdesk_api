@@ -161,12 +161,9 @@
                     @if($initialLampirans->isNotEmpty())
                     <div class="mt-3">
                         <h3 class="text-sm font-medium text-gray-700 mb-2">Initial Photo</h3>
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-col gap-1.5">
                             @foreach($initialLampirans as $lampiran)
-                            <a href="{{ Storage::url($lampiran->path) }}" target="_blank">
-                                <img src="{{ Storage::url($lampiran->path) }}" alt="Initial Ticket Photo"
-                                    class="max-h-48 rounded-lg shadow-sm hover:shadow-md transition-all">
-                            </a>
+                                @include('components.lampiran-item', ['lampiran' => $lampiran])
                             @endforeach
                         </div>
                     </div>

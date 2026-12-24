@@ -81,12 +81,11 @@
         <h4 class="text-sm font-semibold text-gray-900">Foto</h4>
     </div>
     <div class="p-4">
-        @php $firstLampiran = $order->lampirans->first(); @endphp
-        @if($firstLampiran && $firstLampiran->isDocument())
-            @include('components.lampiran-document-card', ['lampiran' => $firstLampiran, 'size' => 'lg'])
-        @elseif($firstLampiran)
-            <img src="{{ Storage::url($firstLampiran->path) }}" alt="Foto Order Perbaikan" class="w-full max-h-64 object-contain rounded-lg border border-gray-200 bg-gray-100">
-        @endif
+        <div class="flex flex-col gap-1.5">
+            @foreach($order->lampirans as $lampiran)
+                @include('components.lampiran-item', ['lampiran' => $lampiran])
+            @endforeach
+        </div>
     </div>
 </div>
 @endif

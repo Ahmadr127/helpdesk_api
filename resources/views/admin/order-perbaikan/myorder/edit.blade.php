@@ -9,8 +9,11 @@
 function previewImage(input) {
     const previewImage = document.getElementById('preview-image');
     const noPhotoText = document.getElementById('no-photo-text');
+    const existing = document.getElementById('existing-lampirans');
 
     if (input.files && input.files[0]) {
+        // File baru dipilih → lampiran lama disembunyikan agar preview jelas.
+        if (existing) existing.classList.add('hidden');
         // PDF/Excel tidak punya preview gambar: cukup tampilkan nama file.
         const file = input.files[0];
         const isDoc = file.type === 'application/pdf'
@@ -193,16 +196,20 @@ function previewImage(input) {
                         <div class="bg-gray-100 p-2 rounded-lg">
                             <h4 class="text-sm font-medium text-gray-700 mb-2">Preview Foto</h4>
                             <div class="bg-white rounded-lg overflow-hidden">
-                    @php $initialLampiran = \App\Support\Conversation::initialLampirans($orderPerbaikan)->first(); @endphp
-                                <div id="preview-container" class="flex items-center justify-center h-48">
-                                    @if($initialLampiran && $initialLampiran->isDocument())
-                                        @include('components.lampiran-document-card', ['lampiran' => $initialLampiran, 'size' => 'md'])
+                    @php $initialLampirans = \App\Support\Conversation::initialLampirans($orderPerbaikan); @endphp
+                                <div id="preview-container" class="flex flex-col items-center justify-center gap-1.5 p-2">
+                                    @if($initialLampirans->isNotEmpty())
+                                    <div id="existing-lampirans" class="flex flex-col gap-1.5 w-full">
+                                        @foreach($initialLampirans as $initialLampiran)
+                                            @include('components.lampiran-item', ['lampiran' => $initialLampiran])
+                                        @endforeach
+                                    </div>
                                     @endif
                                     <img id="preview-image"
-                                        src="{{ $initialLampiran && ! $initialLampiran->isDocument() ? Storage::url($initialLampiran->path) : '' }}"
+                                        src=""
                                         alt="Preview Photo"
-                                        class="w-full h-48 object-contain {{ $initialLampiran && ! $initialLampiran->isDocument() ? '' : 'hidden' }}">
-                                    <p id="no-photo-text" class="text-sm text-gray-500 {{ $initialLampiran ? 'hidden' : '' }}">
+                                        class="w-full h-48 object-contain hidden">
+                                    <p id="no-photo-text" class="text-sm text-gray-500 {{ $initialLampirans->isNotEmpty() ? 'hidden' : '' }}">
                                         Tidak ada foto
                                     </p>
                                 </div>
